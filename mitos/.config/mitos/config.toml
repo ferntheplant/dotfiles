@@ -1,0 +1,55 @@
+theme = "rose_pine_moon"
+
+[editor]
+text-width = 120
+shell = ["zsh", "-c"]
+
+[editor.cursor]
+highlight-line = true
+
+[editor.cursor.shape]
+insert = "block"
+normal = "block"
+select = "underline"
+
+[editor.statusline.mode]
+color = true
+
+[editor.rulers]
+columns = [80, 120]
+
+[editor.bufferline]
+show = "always"
+
+[editor.clipboard]
+provider = "termcode"
+
+[editor.soft-wrap]
+enable = true
+wrap-at-text-width = true
+
+[editor.indent-guides]
+render = true
+
+[editor.file-picker]
+hidden = false
+follow-symlinks = true
+
+[editor.whitespace.render]
+space = "all"
+tab = "all"
+newline = "none"
+
+[editor.whitespace.characters]
+space = "·"
+nbsp = "⍽"
+tab = "→"
+newline = "⏎"
+tabpad = "·"
+
+[terminal]
+true-color = true
+
+[keys.normal]
+C-a = "goto_line_start"
+C-e = "goto_line_end"

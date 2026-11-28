@@ -497,6 +497,19 @@ ZDOTDIR="$HOME/dotfiles/.work" "$kiri_app/Contents/MacOS/kiri" setup --use --no-
 `ZDOTDIR` keeps Kiri's shell setup out of the linked `.zshrc`. The dotfiles add Kiri to `PATH`.
 Open a new shell. Run `docker context show` to confirm the default context.
 
+## Mitos
+
+Install [Mitos](https://mitos.computer/docs/install.html) with its own installer:
+
+```sh
+curl -fsSL https://mitos.computer/install.sh | sh
+```
+
+`scripts/install.sh --config-only` links the Mitos config to `~/.config/mitos`.
+Open Mitos with `ms` and Helix with `hx`. Each editor has its own `config.toml` and runtime.
+Both use the Rosé Pine Moon theme and share the language server settings in
+`helix/.config/helix/languages.toml`.
+
 ## Config TODOs
 
 - Beeper config
@@ -642,6 +655,7 @@ This list shows the command-line tools on the desktop Mac. The source column tel
 | yq | mise | null |
 | zig | mise | `.config/mise/config.toml` |
 | mise | manual | `.config/mise/config.toml` |
+| Mitos (`ms`) | manual | `.config/mitos`; see [Mitos](#mitos) |
 
 px0 reads and reviews code and agent diffs in a browser. `px0 .` serves the current directory at
 `http://127.0.0.1:7777`, and `px0` with no target opens the workbench. Its settings file is
