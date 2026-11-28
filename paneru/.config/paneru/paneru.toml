@@ -50,7 +50,8 @@ window_focus_7 = ["ctrl + alt + shift - 7", "ctrl + alt + shift - u"]
 window_focus_8 = ["ctrl + alt + shift - 8", "ctrl + alt + shift - i"]
 window_focus_9 = ["ctrl + alt + shift - 9", "ctrl + alt + shift - o"]
 window_focus_last = ["ctrl + alt + shift - 0", "ctrl + alt + shift - p"]
-window_swap_first = ["ctrl + alt + shift + cmd - 1", "ctrl + alt + shift + cmd - q"]
+# macOS reserves Hyper+Q. Use Hyper+1 to move the window to the first column.
+window_swap_first = "ctrl + alt + shift + cmd - 1"
 window_swap_last = ["ctrl + alt + shift + cmd - 0", "ctrl + alt + shift + cmd - p"]
 
 # Size and layout.

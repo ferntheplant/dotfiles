@@ -404,6 +404,7 @@ identity at once. opencode does not set `AGENT_IDENTITY` in the shell.
 
 Rex and Ghostty use `Cmd+Ctrl+h/j/k/l` to focus panes. Use `Cmd+Shift+[` or
 `Cmd+Shift+]` to switch their tabs. Rex uses `Cmd+Ctrl+Up/Down` to move a tab.
+`Cmd+Option+Shift+F` opens a floating Rex pane. In Paneru, `Hyper+1` moves a window to the first column.
 `Ctrl+Tab` reaches the terminal app, so it can switch tabs inside OpenCode.
 `Alt+Left/Right` reaches the terminal app too. zsh uses those keys to move by word.
 

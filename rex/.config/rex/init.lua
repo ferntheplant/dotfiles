@@ -18,7 +18,7 @@ rex.unbind("alt+right", "pane.send_key")
 
 -- Floating panes, for a quick command that should not resize the splits.
 -- A minimized float stays in its tab, and its program keeps running.
-rex.bind("cmd+shift+f", "pane.new_floating")
+rex.bind("cmd+alt+shift+f", "pane.new_floating")
 
 -- The window of a block, the layer that holds it, and the block itself.
 local function find_block(view, block_id)
