@@ -25,7 +25,11 @@ unfocused-split-opacity = 0.8
 unfocused-split-fill = #030303
 split-divider-color = #3C9629
 
-keybind = alt+h=goto_split:left
-keybind = alt+j=goto_split:down
-keybind = alt+k=goto_split:up
-keybind = alt+l=goto_split:right
+keybind = super+ctrl+h=goto_split:left
+keybind = super+ctrl+j=goto_split:down
+keybind = super+ctrl+k=goto_split:up
+keybind = super+ctrl+l=goto_split:right
+keybind = ctrl+tab=unbind
+keybind = ctrl+shift+tab=unbind
+keybind = alt+arrow_left=unbind
+keybind = alt+arrow_right=unbind

@@ -97,6 +97,10 @@ eval "$(fzf --zsh)"
 eval "$(zoxide init zsh)"
 eval "$(starship init zsh)"
 
+# Accept Alt+arrow directly for word movement in the shell.
+bindkey -M emacs $'\e[1;3D' backward-word
+bindkey -M emacs $'\e[1;3C' forward-word
+
 # Only load async renderers if not in SSH session
 if [[ -z "$SSH_CONNECTION" ]]; then
   export CARAPACE_BRIDGES='zsh,bash,inshellisense' # optional

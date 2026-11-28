@@ -1,8 +1,20 @@
--- Pane navigation, carried over from the Ghostty config (keybind = alt+h=goto_split:left, ...)
-rex.bind("alt+h", "pane.focus.left")
-rex.bind("alt+j", "pane.focus.down")
-rex.bind("alt+k", "pane.focus.up")
-rex.bind("alt+l", "pane.focus.right")
+-- Use Cmd for Rex shortcuts so Ctrl and Alt reach the terminal.
+rex.bind("cmd+ctrl+h", "pane.focus.left")
+rex.bind("cmd+ctrl+j", "pane.focus.down")
+rex.bind("cmd+ctrl+k", "pane.focus.up")
+rex.bind("cmd+ctrl+l", "pane.focus.right")
+
+-- Keep Cmd+Shift+[ and Cmd+Shift+] for Rex tabs.
+rex.unbind("ctrl+tab", "client.tab.next")
+rex.unbind("ctrl+shift+tab", "client.tab.previous")
+rex.unbind("ctrl+shift+up", "client.tab.move.backward")
+rex.unbind("ctrl+shift+down", "client.tab.move.forward")
+rex.bind("cmd+ctrl+up", "client.tab.move.backward")
+rex.bind("cmd+ctrl+down", "client.tab.move.forward")
+
+-- Send Alt+arrow as itself. The shell binds it to word movement.
+rex.unbind("alt+left", "pane.send_key")
+rex.unbind("alt+right", "pane.send_key")
 
 -- Floating panes, for a quick command that should not resize the splits.
 -- A minimized float stays in its tab, and its program keeps running.

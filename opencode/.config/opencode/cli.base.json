@@ -18,6 +18,14 @@
     "wrap": "word",
     "single": false
   },
+  "keybinds": {
+    "session.find": "<leader>f",
+    "input.undo": "ctrl+-",
+    "input.redo": "ctrl+.",
+    "input.select.all": "ctrl+alt+a",
+    "which-key.layout.toggle": "ctrl+alt+l",
+    "which-key.pending.toggle": "ctrl+alt+v"
+  },
   "prompt": {
     "paste": "full"
   }

@@ -393,6 +393,29 @@ In opencode, the `server.ts` part of the `agent-context` plugin adds the identit
 rule to each model request. It takes the model from the request, so a model switch changes the
 identity at once. opencode does not set `AGENT_IDENTITY` in the shell.
 
+## Keyboard shortcuts
+
+| Layer | Keys |
+| --- | --- |
+| macOS | System shortcuts, such as `Cmd+Tab` to switch apps |
+| Paneru | `Meh` (`Ctrl+Option+Shift`) and `Hyper` (`Meh+Cmd`), with the existing Kanata key |
+| Rex and Ghostty | `Cmd` shortcuts for panes, tabs, and terminal scrollback |
+| zsh, OpenCode, Claude Code, Helix, and Mitos | `Ctrl`, `Alt` (`Option` on Mac), and app-specific sequences |
+
+Rex and Ghostty use `Cmd+Ctrl+h/j/k/l` to focus panes. Use `Cmd+Shift+[` or
+`Cmd+Shift+]` to switch their tabs. Rex uses `Cmd+Ctrl+Up/Down` to move a tab.
+`Ctrl+Tab` reaches the terminal app, so it can switch tabs inside OpenCode.
+`Alt+Left/Right` reaches the terminal app too. zsh uses those keys to move by word.
+
+In OpenCode, `Ctrl+X f` finds text in a session. `Ctrl+Alt+A` selects the prompt.
+`Ctrl+-` undoes an edit. `Ctrl+.` redoes an edit. `Ctrl+Alt+L` changes the layout
+of the shortcut panel. `Ctrl+Alt+V` toggles its preview of the next keys in a sequence.
+Claude Code uses `Ctrl+L` to redraw and `Ctrl+Shift+C` to copy a selection in its transcript.
+
+Rex loads `init.lua` from the server that owns the session. Sync these dotfiles on each Rex
+server. Run `rex config reload` on that server. Keep the Rex client's Option key set to send
+Alt. macOS can still take global shortcuts, such as `Ctrl+Left/Right` for Spaces if enabled.
+
 ## Rex selector
 
 `Cmd+Shift+O` opens **New Tab or Session** from `rex/.config/rex/init.lua`.
