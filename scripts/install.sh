@@ -46,11 +46,6 @@ MACOS_ONLY=("ghostty")
 if [[ "$(uname -s)" == "Linux" ]]; then
 	DESKTOP_ONLY+=("${MACOS_ONLY[@]}")
 fi
-# Packages that get one link for each folder in .config, not one link for each file. Fresh saves
-# its config with a temporary file and a rename, and a rename replaces a link to a file with a
-# plain file. With a link to the folder, Fresh's saves land in the package.
-FOLDED=("fresh")
-
 cd "$fixed_location"
 
 if [[ "$install_packages" == true ]]; then
@@ -62,24 +57,6 @@ if [[ "$install_packages" == true ]]; then
 	done
 	"$fixed_location/scripts/install-packages.sh"
 fi
-
-# Stow a FOLDED package. Stow links a folder only when the target does not exist, so a plain folder
-# that the app made before the first install moves to <folder>.pre-dotfiles first.
-stow_folded() {
-	local pkg="$1" dir target
-	for dir in "$fixed_location/$pkg"/.config/*/; do
-		target="$HOME/.config/$(basename "$dir")"
-		if [[ -d "$target" && ! -L "$target" ]]; then
-			if [[ -e "$target.pre-dotfiles" ]]; then
-				echo "⚠️  skipped $pkg: move $target or $target.pre-dotfiles away, then run again"
-				return 0
-			fi
-			mv "$target" "$target.pre-dotfiles"
-			echo "📦 moved $target to $target.pre-dotfiles"
-		fi
-	done
-	stow "$pkg"
-}
 
 for subdir in "$fixed_location"/*; do
 	if [ -d "$subdir" ]; then
@@ -93,8 +70,6 @@ for subdir in "$fixed_location"/*; do
 			[[ "$profile" = "infra" && " ${AGENT_ONLY[*]} " == *" ${subdir_name} "* ]] ||
 			[[ "$subdir_name" = "kvm-pilot" && "$kvm_machine" = false ]]; then
 			stow -D --no-folding "$subdir_name"
-		elif [[ " ${FOLDED[*]} " == *" ${subdir_name} "* ]]; then
-			stow_folded "$subdir_name"
 		else
 			stow --no-folding "$subdir_name"
 		fi
