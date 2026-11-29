@@ -469,8 +469,10 @@ hook that `rex skill setup` installs. The built-in `claude` rule trusts the comm
 only when it stops and starts again.
 
 The rest of this section is the fallback for a server before preview.25, and the only resume for
-opencode, which does not report to Rex yet. On a native server, the shell below skips Claude Code
-and keeps resuming opencode. After every Rex server is on preview.25 or later, delete the Claude
+opencode, which does not report to Rex yet. When a Claude Code session starts on a native server,
+the hook also writes `<REX_BLOCK>.native` beside the pane's file, and the shell below leaves that
+pane to Rex. A session that started under an older server has no such file, and the shell resumes
+it. The shell keeps resuming opencode on every server. After every Rex server is on preview.25 or later, delete the Claude
 hook `claude/.claude/hooks/rex-resume.sh`, its entry in `claude/.claude/settings.base.json`, and
 the `claude` line in `rex-resume.zsh`.
 

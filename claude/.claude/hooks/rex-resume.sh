@@ -6,6 +6,11 @@
 # conversation ID, the directory, and the transcript path, separated by tabs. ~/.zsh/rex-resume.zsh reads the file when
 # Rex restores the pane, and removes it when the shell prompt comes back after Claude exits.
 #
+# It also writes <REX_BLOCK>.native when the Rex server resumes Claude Code itself (Rex from
+# preview.25 on, which has the block method program_resume_records). The shell then leaves this pane to
+# Rex, so a restored pane does not resume twice. A session that started under an older server has
+# no .native file, and the shell resumes it.
+#
 # The hook runs as a child of the Claude process. It records nothing for a `claude -p` run (for
 # example one that an agent starts in the pane) or a subagent, because those do not hold the pane.
 set -uo pipefail
@@ -25,6 +30,11 @@ dir="${XDG_STATE_HOME:-$HOME/.local/state}/rex-resume"
 mkdir -p "$dir" || exit 0
 tmp=$(mktemp "$dir/.tmp.XXXXXX") || exit 0
 printf '%s\n' "$record" >"$tmp" && mv -f "$tmp" "$dir/$REX_BLOCK"
+if rex block call -b "$REX_BLOCK" program_resume_records >/dev/null 2>&1; then
+  : >"$dir/$REX_BLOCK.native"
+else
+  rm -f "$dir/$REX_BLOCK.native"
+fi
 # Panes closed while Claude ran leave a file behind. Each SessionStart writes the file again.
 find "$dir" -type f -mtime +30 -delete 2>/dev/null
 exit 0
