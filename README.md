@@ -35,7 +35,6 @@ Neither script installs Mac App Store apps. See [Set up a new desktop Mac](#set-
 for that step.
 
 `leave-brew` puts a new formula in `.Nanobrewfile` and a new cask in `.Nanobrewfile.desktop`.
-It skips `fresh-editor`. The repo keeps the Fresh config but does not install the editor.
 Move a line by hand if it belongs in the other file. `leave-brew` does not run on the server or
 infra profile. Add a formula with no Linux build to `MACOS_ONLY` in `scripts/install-packages.sh`.
 
