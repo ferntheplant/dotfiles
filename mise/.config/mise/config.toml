@@ -38,5 +38,8 @@ yq = "latest"
 
 [settings]
 activate_aggressive = true
+# `mise upgrade` and `mise self-update` skip a release that is younger than this, so a bad release
+# has time to be pulled before an update takes it.
+minimum_release_age = "7d"
 experimental = true
 

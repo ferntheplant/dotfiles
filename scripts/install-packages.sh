@@ -40,16 +40,31 @@ install_mitos() {
 	curl -fsSL https://mitos.computer/install.sh | sh
 }
 
+# fx (https://fx.sh/docs/getting-started/installation) installs ~/.local/bin/fx. It updates itself,
+# and `update` runs `fx upgrade`. The installer edits a shell startup file only when ~/.local/bin is
+# not on PATH, and the dotfiles already put it there.
+install_fx() {
+	if [[ -x "$HOME/.local/bin/fx" ]]; then
+		return 0
+	fi
+	curl -fsSL https://fx.sh/setup.sh | bash
+}
+
+# Kiri is the Docker context on every Mac. Nanobrew does not expand its architecture-specific cask URL.
+install_kiri() {
+	if [[ ! -x /Applications/Kiri.app/Contents/MacOS/kiri && ! -x "$HOME/Applications/Kiri.app/Contents/MacOS/kiri" ]]; then
+		curl -fsSL https://runkiri.com/install.sh | KIRI_SKIP_SETUP=1 /bin/bash
+	fi
+}
+
 if [[ "$(uname -s)" != "Linux" ]]; then
 	nb bundle install "$fixed_location/.Nanobrewfile"
 	if [[ "$profile" = "desktop" || "$profile" = "work" ]]; then
 		nb bundle install "$fixed_location/.Nanobrewfile.desktop"
-		# Nanobrew does not expand Kiri's architecture-specific cask URL.
-		if [[ ! -x /Applications/Kiri.app/Contents/MacOS/kiri && ! -x "$HOME/Applications/Kiri.app/Contents/MacOS/kiri" ]]; then
-			curl -fsSL https://runkiri.com/install.sh | KIRI_SKIP_SETUP=1 /bin/bash
-		fi
 	fi
+	install_kiri
 	install_mitos
+	install_fx
 	exit 0
 fi
 

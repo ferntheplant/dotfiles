@@ -7,8 +7,8 @@ The gitignored `.work/profile` file selects what a machine gets. A machine witho
 
 | Profile | Packages | Stow packages |
 | --- | --- | --- |
-| `desktop` | `.Nanobrewfile`, `.Nanobrewfile.desktop`, and Kiri | all of them |
-| `server` (a Mac server) | `.Nanobrewfile` only | all except kanata, librewolf, paneru, and zed |
+| `desktop` | `.Nanobrewfile`, `.Nanobrewfile.desktop`, Kiri, Mitos, and fx | all of them |
+| `server` (a Mac server) | `.Nanobrewfile`, Kiri, Mitos, and fx | all except kanata, librewolf, paneru, and zed |
 | `infra` (a Linux server) | `.Nanobrewfile` without the casks and the macOS-only formulas | as `server`, and also not ghostty, claude, fx, kvm-pilot, or opencode |
 | `work` (the Pillar laptop) | as `desktop` | all of them |
 
@@ -512,7 +512,8 @@ because the restart ends a Rex pane on the host itself.
 ## Leave a machine
 
 Export the settings that no script saves, then commit. `leave-machine` rewrites the package
-lists and exports the Handy settings.
+lists and exports the Handy and Rex settings. It changes files only: it does not commit or push.
+`leave-machine --check` and the pre-commit hook fail when one of those files is out of date.
 
 ```bash
 cd ~/dotfiles
@@ -524,18 +525,48 @@ jq 'del(.favicons, .favDomains, .favHashes)' ~/Downloads/sidebery-data-*.json > 
 #   history, snippets, notes, or launcher learning: this repo is public) -> tinycast/settings.tinycast
 # Tinycast: export the quicklinks as JSON -> tinycast/quicklinks.json
 # Vorssaint: Settings > Backup > Export settings… -> vorssaint/settings.plist
-scripts/rex-settings.sh export
-scripts/t3-settings.sh export
-leave-machine -c
+leave-machine
+git diff   # review, then commit
 ```
 
 TODO: find way to keep `.Nanobrewfile` and `.Nanobrewfile.desktop` clean (nb leaves drops packages that are also dependencies, such as jq)
 
+## Update programs
+
+Run `update` to bring the programs that these dotfiles install up to date. Run `update --check` to
+see what would change, with no change made. It updates only the programs that you chose, and it
+leaves out their dependencies:
+
+- the nanobrew formulas and casks in `.Nanobrewfile`, `.Nanobrewfile.desktop`, and
+  `.work/Nanobrewfile`, and nanobrew itself. nanobrew moves a dependency when a listed program needs it.
+- the mise tools, and mise itself. `minimum_release_age = "7d"` in the mise config makes both skip
+  a release that is less than a week old.
+- Mitos, fx, and Kiri. Each has its own installer or update command.
+- the zsh plugin clones in `~/.zsh`, and this repo (a fast-forward pull, skipped when the repo has
+  uncommitted changes).
+
+It does not update Mac App Store apps, so leave those to macOS. It does not update Rex.app, because
+the restart ends every session: the summary prints `rex-restart.sh --update HOST`, to run from
+another Mac. It never writes into this repo.
+
+The end of each run is a summary with one line for each family, and the steps that are left for you.
+`update` exits 1 when a family failed. A warning does not change the exit code. Two warnings stay
+until upstream fixes them:
+
+- nanobrew cannot check `opencode-v2` and `mddog` (nanobrew issue 549, a tap formula with a Git tag).
+- A formula from a tap (`leaf`, `mddog`, `opencode-v2`, `sill`) is never upgraded. nanobrew looks it up
+  by its short name in the core registry, and it once replaced the tap `leaf` with an unrelated core
+  formula that has the same name. Upgrade a tap formula by hand and check `nb list --versions` after.
+
+A Mac can also update other machines. Put one ssh host name on each line of the gitignored
+`~/dotfiles/.work/update-hosts`. Then `update` runs `update --local` on each host after it finishes
+here. The personal MacBook does this for lil-homie. `update --local` updates one machine only.
+
 ## Kiri
 
 [Kiri](https://github.com/libracoder/kiri) runs local development containers.
-The desktop and work profiles use the Kiri installer. Nanobrew cannot expand the architecture
-in the Kiri cask URL. On a Mac server that needs Kiri, run the installer:
+`scripts/install-packages.sh` runs the Kiri installer on every Mac profile, and skips a Mac that has
+the app. Nanobrew cannot expand the architecture in the Kiri cask URL. To run the installer by hand:
 
 ```bash
 curl -fsSL https://runkiri.com/install.sh | KIRI_SKIP_SETUP=1 /bin/bash
@@ -555,8 +586,8 @@ Open a new shell. Run `docker context show` to confirm the default context.
 ## Mitos
 
 [Mitos](https://mitos.computer/docs/install.html) is not in Nanobrew. `scripts/install.sh` installs it
-with its own installer on every profile, and skips a machine that already has `ms`. To upgrade it,
-run the installer by hand:
+with its own installer on every profile, and skips a machine that already has `ms`. `update`
+upgrades it (see [Update programs](#update-programs)). To upgrade it by hand, run the installer again:
 
 ```sh
 curl -fsSL https://mitos.computer/install.sh | sh
