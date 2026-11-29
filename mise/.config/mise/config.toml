@@ -37,12 +37,10 @@ just = "latest"
 "pypi:kvm-pilot" = "latest"
 shellcheck = "latest"
 yq = "latest"
-# Nanobrew installs mddog and zmx on macOS. Use the Linux releases from GitHub on Linux.
+# Nanobrew installs mddog on macOS. Use the Linux releases from GitHub on Linux.
 "github:qu8n/mddog" = { version = "latest", os = ["linux"] }
-"github:neurosnap/zmx" = { version = "latest", os = ["linux"] }
 
 [settings]
 activate_aggressive = true
 experimental = true
 
-trusted_config_paths = ["~/withco/ploutos-worktrees/"]

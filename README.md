@@ -65,7 +65,7 @@ in the same private repo as the Mac server's. Nanobrew installs the Linux builds
 - `1password-cli` (a cask): 1Password's apt repo, from the host setup
 - `claude-code` (a cask): none, because agents do not run on the Linux server
 - `stow`: apt
-- `mddog` and `zmx`: mise
+- `mddog`: mise
 - `mole`: none, because it is a macOS app
 
 1. Install zsh, stow, and a C compiler, make zsh the login shell, and install nanobrew. mise
@@ -639,11 +639,9 @@ This list shows the command-line tools on the desktop Mac. The source column tel
 | tree | nanobrew core | null |
 | unzip | nanobrew core | null |
 | vivid | nanobrew core | null |
-| zmx | nanobrew (`neurosnap/tap` tap) | `.zshrc` |
 | zoxide | nanobrew core | `.zshrc` |
 | zsh-autosuggestions | nanobrew core | `.zshrc` |
 | zsh-syntax-highlighting | nanobrew core | `.zsh` (theme files) |
-| zx | nanobrew core | null |
 | 1password-cli | nanobrew core | null |
 | claude-code | nanobrew core | `.claude` |
 | opencode-v2 (`anomalyco/tap`) | nanobrew core, macOS only | `.config/opencode`; see [Agents](#agents) |

@@ -116,6 +116,11 @@ if [[ ! -d "$HOME/.zsh/fzf-tab" ]]; then
 	git clone --depth 1 https://github.com/Aloxaf/fzf-tab "$HOME/.zsh/fzf-tab"
 fi
 
+# zsh-defer is not packaged; .zshrc sources it from ~/.zsh
+if [[ ! -d "$HOME/.zsh/zsh-defer" ]]; then
+	git clone --depth 1 https://github.com/romkatv/zsh-defer "$HOME/.zsh/zsh-defer"
+fi
+
 # Agent config: skills and instructions (in the hidden .agents/, which the loop above skips), harness
 # settings, and Claude's MCP servers.
 if [[ "$profile" != "infra" ]]; then

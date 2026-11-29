@@ -1,0 +1,72 @@
+# cached-init: source a tool's shell init script from a cache file.
+#
+#   cached-init [-d FILE]... [-e VAR]... NAME COMMAND [ARGS...]
+#
+# Running `eval "$(tool init zsh)"` starts a process on every shell start. This function
+# runs the command once and saves its output under ~/.cache/zsh/init/NAME.zsh.
+#
+# The first line of the cache file is a key. The key holds:
+#   - the real path of COMMAND and its modification time,
+#   - the exact command line,
+#   - the modification time of each -d FILE (a config file that changes the output),
+#   - the value of each -e VAR (an environment variable that changes the output).
+# When the key differs from the current key, or the file is over 7 days old, the file is
+# rebuilt. A tool upgrade, a flag change, or a config change therefore needs no manual step.
+# The check uses zsh built-ins only, so it starts no process.
+#
+# zsh-cache-clear deletes every cache file, and the completion dump.
+
+zmodload -F zsh/stat b:zstat
+zmodload zsh/datetime
+
+typeset -g _CACHED_INIT_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/zsh/init"
+
+cached-init() {
+  local -a deps envs
+  # Read -d and -e only before NAME. Later words belong to COMMAND.
+  while [[ $1 == -d || $1 == -e ]]; do
+    [[ -n $2 ]] || { print -u2 "cached-init: $1 needs a value"; return 2 }
+    [[ $1 == -d ]] && deps+=("$2") || envs+=("$2")
+    shift 2
+  done
+
+  local name=$1
+  shift
+  (( $# )) || { print -u2 "cached-init: usage: cached-init [-d FILE] [-e VAR] NAME COMMAND [ARGS...]"; return 2 }
+
+  local bin=${commands[$1]:A}
+  [[ -n $bin ]] || return 1
+
+  local file="$_CACHED_INIT_DIR/$name.zsh" key mtime dep var header="" fmtime
+  zstat -A mtime +mtime -- "$bin" || return 1
+  key="# cached-init-key: $bin $mtime $*"
+  for dep in $deps; do
+    zstat -A mtime +mtime -- "$dep" 2>/dev/null && key+=" $dep=$mtime" || key+=" $dep=absent"
+  done
+  for var in $envs; do
+    key+=" $var=${(P)var}"
+  done
+
+  if [[ -r $file ]]; then
+    read -r header < "$file"
+    zstat -A fmtime +mtime -- "$file"
+    (( EPOCHSECONDS - fmtime > 604800 )) && header=""
+  fi
+
+  if [[ $header != "$key" ]]; then
+    local out
+    out="$("$@")" || return 1
+    [[ -n $out ]] || return 1
+    mkdir -p -- "$_CACHED_INIT_DIR"
+    local tmp="$file.$$"
+    print -r -- "$key"$'\n'"$out" > "$tmp" && mv -f -- "$tmp" "$file"
+  fi
+
+  source "$file"
+}
+
+zsh-cache-clear() {
+  rm -rf -- "$_CACHED_INIT_DIR"
+  rm -f -- "${ZDOTDIR:-$HOME}"/.zcompdump*
+  print "Cleared the init cache and the completion dump. The next shell rebuilds them."
+}

@@ -4,12 +4,6 @@ add_newline = true
 palette = "rose-pine-moon"
 continuation_prompt = '▶▶ '
 
-[env_var.ZMX_SESSION]
-symbol = " "
-format = '\[[$symbol$env_value]($style)\]'
-description = "zmx session name"
-style = "bold blue"
-
 [battery]
 disabled = true
 
