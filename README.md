@@ -498,6 +498,41 @@ The shell does not resume a Claude conversation that has no transcript, because 
 transcript at the first prompt only. Such a pane keeps its shell. The Claude hook deletes files
 older than 30 days, which panes closed while an agent ran leave behind.
 
+## Restart Rex on another Mac
+
+`scripts/rex-restart.sh` restarts the Rex server on another Mac over ssh. With `--update`, it
+first installs the newest Rex.app build from the app's own update feed.
+
+```bash
+rex-restart.sh lil-homie                 # restart the server
+rex-restart.sh --update pillar-macbook   # update Rex.app, then restart the server
+```
+
+The argument is an ssh host. The script shows the host's Rex.app build, server version, and
+session count, then asks before the restart. `--yes` skips the question. The restart ends every
+program in the server's sessions. Rex restores the sessions, and [Rex resume](#rex-resume)
+starts the agents again.
+
+Do not restart the server with `rex server stop` and `rex server start` on a Mac. Rex.app starts
+the server with flags from its settings, then turns Tailscale on with the stored node name
+(`rex.server.tailnet-hostname`, or a name from the computer name). `rex server start` does
+neither, so other machines lose the host. `rex server tailscale on` fixes only the running server.
+Also do not use `launchctl submit` for a restart: launchd runs the job again each time it exits.
+
+The script does these steps on the host:
+
+1. With `--update`, it downloads the newest build and checks its code signature. The new app must
+   have the same signing team as the installed app. A failed check changes nothing.
+2. It quits Rex.app. While the app runs, it starts a stopped server again at once.
+3. It installs the new app, if there is one, and stops the server.
+4. It opens Rex.app in the background. The app installs its bundled server version, starts the
+   server, and turns Tailscale on. If the app does not do this, the CLI starts the server and
+   turns Tailscale on with the old node name.
+
+At the end, the script connects to the server's tailnet address from the local machine. The host
+must have a desktop login, because Rex.app is a desktop app. Run the script from another machine,
+because the restart ends a Rex pane on the host itself.
+
 ## Leave a machine
 
 Export the settings that no script saves, then commit. `leave-machine` rewrites the package
