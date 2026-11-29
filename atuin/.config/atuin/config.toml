@@ -191,7 +191,7 @@ keymap_mode = "vim-normal"
 ignored_commands = [
   "vi",
   "nvim",
-  "hx",
+  "ms",
 ]
 
 [keys]

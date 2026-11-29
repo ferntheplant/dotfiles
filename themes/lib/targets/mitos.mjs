@@ -1,4 +1,4 @@
-// Helix theme — https://docs.helix-editor.com/themes.html
+// Mitos theme — https://mitos.computer/docs/themes.html. Mitos reads the Helix theme format and scope names.
 //
 // Syntax: each Helix scope maps to the palette role for the same construct, and roles resolved
 // from TextMate scopes carry their fontStyle (italic comments etc.) over as modifiers.
@@ -8,7 +8,7 @@
 //   - constant.builtin (null/undefined) uses `nullish`; booleans get their own role.
 //   - `special` drives fuzzy-match highlights in pickers, so it uses `primary` like VS Code's
 //     list.highlightForeground.
-// UI: popups/menus/statusline sit on `bgActive` because Helix has no borders to separate them.
+// UI: popups/menus/statusline sit on `bgActive` because Mitos has no borders to separate them.
 // Window splits use `muted`, as theme border colors are usually invisible in a terminal.
 // color-modes: normal = primary, insert = blue, select = magenta.
 
@@ -83,13 +83,13 @@ function style(p, role, extra = []) {
 }
 
 export default {
-  name: 'helix',
+  name: 'mitos',
   files(p, { stemUs, header }) {
     const syntax = Object.entries(SYNTAX).map(([scope, role]) => `"${scope}" = ${style(p, role)}`).join('\n')
     const palette = Object.entries(PALETTE_KEYS).map(([k, role]) => `${k} = "${p[role]}"`).join('\n')
 
     return [{
-      path: `helix/.config/helix/themes/${stemUs}.toml`,
+      path: `mitos/.config/mitos/themes/${stemUs}.toml`,
       content: `${header('#')}
 
 # --- syntax ---------------------------------------------------------------

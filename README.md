@@ -403,7 +403,7 @@ identity at once. opencode does not set `AGENT_IDENTITY` in the shell.
 | macOS | System shortcuts, such as `Cmd+Tab` to switch apps |
 | Paneru | `Meh` (`Ctrl+Option+Shift`) and `Hyper` (`Meh+Cmd`), with the existing Kanata key |
 | Rex and Ghostty | `Cmd` shortcuts for panes, tabs, and terminal scrollback |
-| zsh, OpenCode, Claude Code, Helix, and Mitos | `Ctrl`, `Alt` (`Option` on Mac), and app-specific sequences |
+| zsh, OpenCode, Claude Code, and Mitos | `Ctrl`, `Alt` (`Option` on Mac), and app-specific sequences |
 
 Rex and Ghostty use `Cmd+Ctrl+h/j/k/l` to focus panes. Use `Cmd+Shift+[` or
 `Cmd+Shift+]` to switch their tabs. Rex uses `Cmd+Ctrl+Up/Down` to move a tab.
@@ -585,9 +585,9 @@ curl -fsSL https://mitos.computer/install.sh | sh
 ```
 
 `scripts/install.sh --config-only` links the Mitos config to `~/.config/mitos`.
-Open Mitos with `ms` and Helix with `hx`. Each editor has its own `config.toml` and runtime.
-Both use the Rosé Pine Moon theme and share the language server settings in
-`helix/.config/helix/languages.toml`.
+Open Mitos with `ms`. It is the `EDITOR` and git's editor. It uses the Rosé Pine Moon theme, and its
+language servers are in `mitos/.config/mitos/languages.toml`. Mitos reloads a file that changes on
+disk (see `[editor.files.reload]` in its config reference).
 
 ## Config TODOs
 
@@ -716,7 +716,6 @@ This list shows the command-line tools on the desktop Mac. The source column tel
 | fj (forgejo-cli) | mise (cargo) | `keys.json`; see [Set up the Forgejo CLI](#set-up-the-forgejo-cli) |
 | gitleaks | mise | null |
 | go | mise | `.config/mise/config.toml` |
-| helix | mise | `.config/helix` |
 | just | mise | null |
 | kvm-pilot | mise (pypi) | `.config/kvm-pilot/config.toml`; see [KVM](#kvm) |
 | node | mise | `.config/mise/config.toml` |
@@ -742,7 +741,7 @@ that change can be a forge token. A token therefore stays in `~/.px0/settings.js
 this repo. px0 replaces its own binary when it finds a newer release; `mise upgrade` installs
 that release into mise's own version directory.
 
-`typescript-language-server`, which px0 and Helix start, needs the `tsserver` module that
+`typescript-language-server`, which px0 and Mitos start, needs the `tsserver` module that
 TypeScript 7 does not ship. Its mise entry adds TypeScript 6 to the server's own `node_modules`.
 A project that uses TypeScript 7 keeps its TypeScript and its `tsc --lsp`.
 

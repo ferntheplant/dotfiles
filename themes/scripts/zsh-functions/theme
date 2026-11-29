@@ -32,7 +32,7 @@ theme() {
 	lockf -kn "$lock_file" sh -c "
 		'$update' \"\$HOME/.config/starship/starship.toml\" '$from' '$to'
 		'$update' \"\$HOME/.config/bat/config\" '$from' '$to'
-		'$update' \"\$HOME/.config/helix/config.toml\" '$from' '$to'
+		'$update' \"\$HOME/.config/mitos/config.toml\" '$from' '$to'
 		'$update' \"\$HOME/.config/btop/btop.conf\" '$from' '$to'
 		'$update' \"\$HOME/.gitconfig\" '$from' '$to'
 	" || {

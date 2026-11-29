@@ -11,7 +11,7 @@ theme() {
 	local updates="
     ~/dotfiles/scripts/update-rose-pine.sh \"\$HOME/.config/starship/starship.toml\" --$theme_arg
 		~/dotfiles/scripts/update-rose-pine.sh \"\$HOME/.config/bat/config\" --$theme_arg
-		~/dotfiles/scripts/update-rose-pine.sh \"\$HOME/.config/helix/config.toml\" --$theme_arg --underscore
+		~/dotfiles/scripts/update-rose-pine.sh \"\$HOME/.config/mitos/config.toml\" --$theme_arg --underscore
 		~/dotfiles/scripts/update-rose-pine.sh \"\$HOME/.config/btop/btop.conf\" --$theme_arg
 		~/dotfiles/scripts/update-rose-pine.sh \"\$HOME/.gitconfig\" --$theme_arg
 		~/dotfiles/scripts/update-rose-pine.sh \"\$HOME/.config/fresh/config.json\" --$theme_arg

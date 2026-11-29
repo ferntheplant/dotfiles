@@ -3,7 +3,7 @@
 // Settings UI to this file and keeps the comments.
 {
   // themes/rose-pine-moon.json. The `theme` shell function switches it to
-  // rose-pine-dawn.json and back, with Helix, bat, and the other tools.
+  // rose-pine-dawn.json and back, with Mitos, bat, and the other tools.
   "theme": "rose-pine-moon.json",
   // Nanobrew installs and updates Fresh. Without the update check, Fresh also sends no
   // anonymous telemetry.
@@ -12,11 +12,11 @@
   "editor": {
     // Ghostty's font, MesloLGS NF, is a Nerd Font
     "nerd_font_icons": true,
-    // The same rulers and wrap width as Helix and Zed
+    // The same rulers and wrap width as Mitos and Zed
     "rulers": [80, 120],
     "wrap_column": 120,
     "indentation_guide": "all",
-    // Helix shows every space and tab
+    // Mitos shows every space and tab
     "whitespace_spaces_leading": true,
     "whitespace_spaces_inner": true,
     "whitespace_spaces_trailing": true,
@@ -24,14 +24,14 @@
     "enable_inlay_hints": false
   },
   "file_explorer": {
-    // Zed docks its project panel on the right, and the Helix file picker shows hidden files
+    // Zed docks its project panel on the right, and the Mitos file picker shows hidden files
     "side": "right",
     "show_hidden": true
   },
   "file_browser": {
     "show_hidden": true
   },
-  // oxfmt (mise) formats JavaScript and TypeScript, as in Helix. It replaces Prettier.
+  // oxfmt (mise) formats JavaScript and TypeScript, as in Mitos. It replaces Prettier.
   "languages": {
     "javascript": {
       "formatter": {

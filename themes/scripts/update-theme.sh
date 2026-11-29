@@ -4,7 +4,7 @@
 #   update-theme.sh <file> <from> <to>
 #   update-theme.sh ~/.config/bat/config vitesse-dark-soft vitesse-light-soft
 #
-# Names are the dashed build stems (<theme>-<variant>). The underscored form Helix uses
+# Names are the dashed build stems (<theme>-<variant>). The underscored form Mitos uses
 # (vitesse_dark_soft) is swapped too, so no --underscore flag is needed. Only lines that set
 # theme / palette / color_theme / features are touched, like scripts/update-rose-pine.sh.
 

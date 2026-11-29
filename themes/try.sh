@@ -10,7 +10,7 @@
 # with that pair's variants.
 #
 # Real configs are only read, never written. The sandbox shell gets copies with the theme lines
-# swapped, selected via env vars and flags (STARSHIP_CONFIG, BAT_THEME, GIT_PAGER, hx
+# swapped, selected via env vars and flags (STARSHIP_CONFIG, BAT_THEME, GIT_PAGER, ms
 # XDG_CONFIG_HOME, btop -c). Quit that Ghostty instance and you're back to normal.
 #
 # One exception: delta only reads syntax themes from bat's default cache, so the theme's
@@ -76,11 +76,11 @@ build() {
 			cat "$DIST/snippets/starship-palettes.toml"
 		} >"$SANDBOX/starship-$mode.toml"
 
-		# helix: own config dir so the themes don't need installing
-		mkdir -p "$xdg/helix"
-		swap_line "$HOME/.config/helix/config.toml" 'theme = ' "theme = \"$stem_us\"" >"$xdg/helix/config.toml"
-		ln -s "$HOME/.config/helix/languages.toml" "$xdg/helix/languages.toml"
-		ln -s "$DIST/helix/.config/helix/themes" "$xdg/helix/themes"
+		# mitos: own config dir so the themes don't need installing
+		mkdir -p "$xdg/mitos"
+		swap_line "$HOME/.config/mitos/config.toml" 'theme = ' "theme = \"$stem_us\"" >"$xdg/mitos/config.toml"
+		ln -s "$HOME/.config/mitos/languages.toml" "$xdg/mitos/languages.toml"
+		ln -s "$DIST/mitos/.config/mitos/themes" "$xdg/mitos/themes"
 
 		# btop writes its config back on exit, which is fine: it's the copy
 		swap_line "$HOME/.config/btop/btop.conf" 'color_theme = ' \
@@ -114,7 +114,7 @@ build() {
 		  export BAT_THEME="\$stem"
 		  export GIT_PAGER="delta --config $SANDBOX/delta-\$mode.gitconfig"
 		  export LS_COLORS="\$(vivid generate "$DIST/vivid/.config/vivid/themes/\$stem.yml")"
-		  alias hx="XDG_CONFIG_HOME=$SANDBOX/xdg-\$mode hx"
+		  alias ms="XDG_CONFIG_HOME=$SANDBOX/xdg-\$mode ms"
 		  alias btop="btop -c $SANDBOX/btop-\$mode.conf"
 		  source "$DIST/zsh/.zsh/\${stem_us}-fzf.zsh"
 		  source "$DIST/zsh/.zsh/\${stem_us}-zsh-syntax-highlighting.zsh"

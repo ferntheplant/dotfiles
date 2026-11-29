@@ -1,7 +1,7 @@
 # Themes
 
 Ports of VS Code color themes to the terminal tools the `theme` light/dark toggle drives:
-Ghostty, bat, delta, Helix, btop, starship, vivid (`LS_COLORS`), zsh-syntax-highlighting and fzf.
+Ghostty, bat, delta, Mitos, btop, starship, vivid (`LS_COLORS`), zsh-syntax-highlighting and fzf.
 
 The input is a theme's **VS Code theme JSON**, since that's the one implementation almost every theme has.
 A **Zed theme** works too, for themes that only exist for Zed (see [Zed themes](#zed-themes)).
@@ -85,7 +85,7 @@ themes/
 6. **Try it:** `themes/try.sh <slug> [pair]`. Things worth checking, because they're where the translation
    makes judgment calls:
    - Ghostty: selection visibility, `ls` colors, a `git diff`.
-   - Helix: popups and menus (`bgActive`), statusline mode colors, whitespace dots, diagnostics.
+   - Mitos: popups and menus (`bgActive`), statusline mode colors, whitespace dots, diagnostics.
    - bat/delta: a diff with changed words (`minus/plus-emph`) and syntax highlighting.
    - btop, starship prompt, fzf (`ctrl-r`), zsh highlighting.
 
@@ -160,7 +160,7 @@ background. Check the `ansi.bright*` rows. `ayu-glass` is the example.
   the most specific dot-prefix match wins, and later rules break ties. Descendant selectors (`a b`)
   only apply in context, so they're ignored for role lookup. `semanticTokenColors` are used first
   where themes put class/interface/namespace colors there. Italic/bold from the matching rule is kept
-  (Helix uses it).
+  (Mitos uses it).
 - **bat's `.tmTheme`** isn't built from roles at all. It's the theme's `tokenColors` converted rule
   for rule, so code in bat/delta looks exactly as in VS Code.
 - **Alpha:** terminals can't blend, so every translucent color is flattened onto `bg` (terminal colors
@@ -178,7 +178,7 @@ are documented in the comment at the top of each `lib/targets/*.mjs`. They're th
 | Ghostty | `ghostty/.config/ghostty/themes/<Variant Name>` | `~/.config/ghostty/themes/` |
 | bat | `bat/.config/bat/themes/<stem>.tmTheme` | `~/.config/bat/themes/`, then `bat cache --build` |
 | delta | `snippets/delta.gitconfig` | `[include]` from `.gitconfig`, set `[delta] features` |
-| Helix | `helix/.config/helix/themes/<stem_us>.toml` | `~/.config/helix/themes/` |
+| Mitos | `mitos/.config/mitos/themes/<stem_us>.toml` | `~/.config/mitos/themes/` |
 | btop | `btop/.config/btop/themes/<stem>.theme` | `~/.config/btop/themes/` |
 | starship | `snippets/starship-palettes.toml` | append to `starship.toml`, set `palette` |
 | vivid | `vivid/.config/vivid/themes/<stem>.yml` | `~/.config/vivid/themes/` |
@@ -186,14 +186,14 @@ are documented in the comment at the top of each `lib/targets/*.mjs`. They're th
 | (shell) | `pairs.sh` | read by `try.sh` and the `theme` function |
 
 `<stem>` is `<slug>-<variant>` (e.g. `vitesse-dark-soft`); `<stem_us>` is the same with underscores
-(Helix theme names and the zsh files use it).
+(Mitos theme names and the zsh files use it).
 
 ## Trying a theme
 
 `themes/try.sh <slug> [pair]` opens a separate Ghostty instance. Its shell loads your normal `~/.zshrc`, then
 layers the theme on top. Your real configs are only read: the sandbox uses copies in `~/.cache/theme-try/<slug>/`,
 with only the theme lines changed. It points each tool at its copy with `STARSHIP_CONFIG`, `BAT_THEME`,
-`GIT_PAGER="delta --config …"`, the `hx` alias with its own `XDG_CONFIG_HOME`, and `btop -c`.
+`GIT_PAGER="delta --config …"`, the `ms` alias with its own `XDG_CONFIG_HOME`, and `btop -c`.
 Quit that instance to go back.
 
 - It follows macOS appearance at startup. Run `theme-try-mode light|dark` after changing it.
@@ -203,7 +203,7 @@ Quit that instance to go back.
   `.tmTheme` files are symlinked into `~/.config/bat/themes` and the cache is rebuilt. That only adds
   themes. `clean` removes them.
 - The copies need the lines being swapped to exist in your real configs: `palette = ` (starship),
-  `theme = ` (Helix), `color_theme = ` (btop).
+  `theme = ` (Mitos), `color_theme = ` (btop).
 
 ## Adopting a theme
 
@@ -211,14 +211,14 @@ Quit that instance to go back.
 
    ```sh
    cd ~/dotfiles
-   for pkg in ghostty bat helix btop vivid zsh; do cp -R themes/<slug>/dist/$pkg/. $pkg/; stow --no-folding $pkg; done
+   for pkg in ghostty bat mitos btop vivid zsh; do cp -R themes/<slug>/dist/$pkg/. $pkg/; stow --no-folding $pkg; done
    bat cache --build
    ```
 
 2. **Point the configs at it**, using the stems from `dist/pairs.sh`:
    - Ghostty: `theme = dark:<Dark Name>,light:<Light Name>`
    - bat: `--theme="<stem>"`
-   - Helix: `theme = "<stem_us>"`
+   - Mitos: `theme = "<stem_us>"`
    - btop: `color_theme = "/Users/fjorn/.config/btop/themes/<stem>.theme"`
    - git: `[include] path = "~/dotfiles/themes/<slug>/dist/snippets/delta.gitconfig"` and
      `[delta] features = <stem>`

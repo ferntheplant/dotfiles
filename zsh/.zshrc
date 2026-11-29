@@ -10,8 +10,7 @@ else
 fi
 unset _zcompdump_mtime
 
-# mise installs hx with its runtime (themes, grammars) next to the binary
-export EDITOR="hx"
+export EDITOR="ms"
 export STARSHIP_CONFIG="$HOME/.config/starship/starship.toml"
 
 [[ ":$PATH:" != *":/opt/nanobrew/prefix/bin:"* ]] && path+=("/opt/nanobrew/prefix/bin")
