@@ -48,7 +48,19 @@ APP_ID=com.superlogical.rex
 VERSIONS="$HOME/Library/Application Support/com.superlogical.rex/RexServer/Versions"
 
 rex() { "$VERSIONS/Current/Rex Server.app/Contents/MacOS/rex" --autostart=false "$@"; }
-log() { echo "[$(hostname -s)] $*" >&2; }
+# This machine's Tailscale machine name, like scripts/tailnet-name.sh. The ssh PATH is short, so add
+# the nanobrew prefix for jq. Without Tailscale, use the lowercase local host name.
+PATH="/opt/nanobrew/prefix/bin:$PATH"
+machine_name() {
+	local cli name
+	for cli in tailscale /Applications/Tailscale.app/Contents/MacOS/Tailscale; do
+		command -v "$cli" >/dev/null 2>&1 || continue
+		name="$("$cli" status --json 2>/dev/null | jq -r '.Self.DNSName // empty | split(".")[0]' 2>/dev/null)"
+		[ -n "$name" ] && { echo "$name"; return; }
+	done
+	hostname -s | tr '[:upper:]' '[:lower:]'
+}
+log() { echo "[$(machine_name)] $*" >&2; }
 # Print one line of "rex server status", or nothing while no server runs.
 field() { { rex server status 2>/dev/null || true; } | sed -n "s/^$1: //p" | head -1; }
 tailnet_name() { field tailscale | sed -n 's/^running · //p'; }
@@ -57,7 +69,7 @@ tailnet_name() { field tailscale | sed -n 's/^running · //p'; }
 [ -d "$APP" ] || { log "$APP is not installed"; exit 1; }
 
 if [ "$mode" = status ]; then
-	echo "local_name=$(scutil --get LocalHostName)"
+	echo "local_name=$(machine_name)"
 	echo "app_build=$(defaults read "$APP/Contents/Info.plist" CFBundleVersion)"
 	echo "server_pid=$(field pid)"
 	echo "server_version=$(field version)"
@@ -201,7 +213,7 @@ run_remote() {
 value() { sed -n "s/^$1=//p" <<<"$2" | head -1; }
 
 status="$(run_remote status)"
-if [ "$(value local_name "$status")" = "$(scutil --get LocalHostName 2>/dev/null || hostname -s)" ]; then
+if [ "$(value local_name "$status")" = "$("$(dirname "$0")/tailnet-name.sh")" ]; then
 	echo "$host is this machine. Run the script from another machine." >&2
 	exit 1
 fi
