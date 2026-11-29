@@ -1,6 +1,10 @@
 # Rex resume: run Claude Code or opencode again in a Rex pane that Rex restored after its server
 # stopped (see "Rex resume" in ~/dotfiles/README.md).
 #
+# Rex servers from preview.25 on resume Claude Code themselves (Rex "Session Restore"). On such a
+# server this file leaves Claude Code alone. It still resumes Claude Code on an older server, and
+# it resumes opencode on every server, because opencode does not report to Rex yet.
+#
 # The agent writes ~/.local/state/rex-resume/<REX_BLOCK> while it runs in the pane: Claude Code
 # with the SessionStart hook ~/.claude/hooks/rex-resume.sh, and opencode with its agent-context
 # plugin. The file holds the conversation ID, the directory, the transcript path, and the agent,
@@ -13,6 +17,11 @@
 #   The turn that the stop cut off does not continue.
 
 [[ -n "$REX_BLOCK" ]] || return 0
+
+# A server that has this block method resumes Claude Code itself.
+_rex_resume_native() {
+  rex block call -b "$REX_BLOCK" program_resume_records >/dev/null 2>&1
+}
 
 typeset -g _rex_resume_file="${XDG_STATE_HOME:-$HOME/.local/state}/rex-resume/$REX_BLOCK"
 typeset -g _rex_resume_command=""
@@ -35,7 +44,7 @@ if [[ -o login && -o interactive && -f "$_rex_resume_file" ]]; then
   IFS=$'\t\t' read -r _rex_resume_id _rex_resume_dir _rex_resume_transcript _rex_resume_agent <"$_rex_resume_file"
   rm -f -- "$_rex_resume_file"
   case "${_rex_resume_agent:-claude}" in
-    claude) _rex_resume_command="claude --resume $_rex_resume_id" ;;
+    claude) _rex_resume_native || _rex_resume_command="claude --resume $_rex_resume_id" ;;
     opencode) _rex_resume_command="opencode --session $_rex_resume_id" ;;
     *) _rex_resume_command="" ;;
   esac
@@ -53,6 +62,8 @@ if [[ -o login && -o interactive && -f "$_rex_resume_file" ]]; then
   fi
   unset _rex_resume_id _rex_resume_dir _rex_resume_transcript _rex_resume_agent
 fi
+
+unfunction _rex_resume_native
 
 autoload -Uz add-zsh-hook
 add-zsh-hook precmd _rex_resume_forget

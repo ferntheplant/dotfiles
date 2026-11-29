@@ -459,6 +459,21 @@ sessions and panes at the next start. Each pane gets a new login shell. Rex resu
 opencode when the server stopped. The turn that the stop cut off does not continue. Other programs,
 and processes that the agent started, such as background shells, do not come back.
 
+**Claude Code resumes natively on a Rex server from preview.25 on.** Rex's own resume rules
+([Session Restore](https://www.superlogical.com/rex/docs/features/session-restore)) need the Rex
+hook that `rex skill setup` installs. The built-in `claude` rule trusts the command, so no
+`init.lua` setting is needed. A Claude Code that runs in a sandbox (`agent claude`), or as
+`claude -p`, does not resume. Check a pane with
+`rex block call -b "$REX_BLOCK" program_resume_records`: the chosen record has `trusted: true`.
+`rex server status` shows the server's version. A server restarts onto a newer installed build
+only when it stops and starts again.
+
+The rest of this section is the fallback for a server before preview.25, and the only resume for
+opencode, which does not report to Rex yet. On a native server, the shell below skips Claude Code
+and keeps resuming opencode. After every Rex server is on preview.25 or later, delete the Claude
+hook `claude/.claude/hooks/rex-resume.sh`, its entry in `claude/.claude/settings.base.json`, and
+the `claude` line in `rex-resume.zsh`.
+
 It has two parts, and needs no daemon:
 
 1. **Record:** the agent writes `~/.local/state/rex-resume/<REX_BLOCK>`. The file holds the
