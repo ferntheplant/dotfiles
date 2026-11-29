@@ -308,7 +308,9 @@ update_local() {
 	update_plugins
 	# Rex.app restarts its server, which ends every session, so only a person starts that.
 	if [[ -d /Applications/Rex.app ]]; then
-		todo+=("Rex on $(hostname -s): from another Mac run ~/dotfiles/scripts/rex-restart.sh --update $(hostname -s)  (it ends that Mac's sessions).")
+		# The tailnet name is also the ssh name, so the line can be pasted on another Mac.
+		self="$("$dotfiles/scripts/tailnet-name.sh")"
+		todo+=("Rex on $self: from another Mac run ~/dotfiles/scripts/rex-restart.sh --update $self  (it ends that Mac's sessions).")
 	fi
 }
 
