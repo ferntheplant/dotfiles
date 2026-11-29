@@ -578,7 +578,9 @@ Open a new shell. Run `docker context show` to confirm the default context.
 
 ## Mitos
 
-Install [Mitos](https://mitos.computer/docs/install.html) with its own installer:
+[Mitos](https://mitos.computer/docs/install.html) is not in Nanobrew. `scripts/install.sh` installs it
+with its own installer on every profile, and skips a machine that already has `ms`. To upgrade it,
+run the installer by hand:
 
 ```sh
 curl -fsSL https://mitos.computer/install.sh | sh

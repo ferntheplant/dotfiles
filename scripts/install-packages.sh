@@ -7,6 +7,8 @@ set -euo pipefail
 #   infra    .Nanobrewfile without casks and macOS-only formulas (a Linux server)
 #   work     as desktop (the Pillar laptop, macOS)
 #
+# Every profile also gets Mitos, the editor, from its own installer (nanobrew does not package it).
+#
 # On Linux, the casks and the formulas in MACOS_ONLY are left out. The README tells how a Linux
 # server gets the casks' tools.
 
@@ -27,6 +29,17 @@ LINUX_DEPS=("alsa-lib" "libxcb")
 bundle="$(mktemp)"
 trap 'rm -f "$bundle"' EXIT
 
+# Mitos (https://mitos.computer/docs/install) installs under ~/.local/share/mitos and links
+# ~/.local/bin/ms, with no sudo and no shell changes. The installer checks the download against a
+# SHA-256 checksum. This skips a machine that has ms, so a rerun does not upgrade it. To upgrade,
+# run the installer by hand: curl -fsSL https://mitos.computer/install.sh | sh
+install_mitos() {
+	if [[ -x "$HOME/.local/bin/ms" ]]; then
+		return 0
+	fi
+	curl -fsSL https://mitos.computer/install.sh | sh
+}
+
 if [[ "$(uname -s)" != "Linux" ]]; then
 	nb bundle install "$fixed_location/.Nanobrewfile"
 	if [[ "$profile" = "desktop" || "$profile" = "work" ]]; then
@@ -36,6 +49,7 @@ if [[ "$(uname -s)" != "Linux" ]]; then
 			curl -fsSL https://runkiri.com/install.sh | KIRI_SKIP_SETUP=1 /bin/bash
 		fi
 	fi
+	install_mitos
 	exit 0
 fi
 
@@ -55,3 +69,4 @@ for dep in "${LINUX_DEPS[@]}"; do
 done
 
 nb bundle install "$bundle"
+install_mitos
