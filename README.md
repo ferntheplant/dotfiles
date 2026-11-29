@@ -420,6 +420,36 @@ Rex loads `init.lua` from the server that owns the session. Sync these dotfiles 
 server. Run `rex config reload` on that server. Keep the Rex client's Option key set to send
 Alt. macOS can still take global shortcuts, such as `Ctrl+Left/Right` for Spaces if enabled.
 
+## Rex links
+
+Clicking a file link in a Rex pane opens the file in a new tab of that pane's session. Code and text
+open in Mitos (`ms`, at the line). Markdown, PDF, EPUB, HTML, Office files, and images open in leaf.
+It works on any host: the link names the pane and its host, so a click on a lil-homie pane opens
+the tab in that session on lil-homie, even when the Rex app runs on the MacBook.
+
+It works only in Rex. macOS binds nothing for files: Finder, other terminals, and plain `file://`
+links keep their own apps. Rex hands every clicked link to macOS and cannot be told which app opens
+it, so the links use a scheme of their own, `rex-open://`, that only this setup creates.
+
+- **`zsh/.zsh/rex-open.zsh`** (loaded by `.zshrc`, in a Rex pane only) makes `rg` and `delta` print
+  `rex-open://open/PATH?line=N&host=NAME&block=BLOCK` links. The `rg` function adds
+  `--hyperlink-format`. For `delta`, it sets `GIT_PAGER` (unless already set) to `delta` with the link
+  flags for that shell, because the link names the pane and cannot sit in `~/.gitconfig`. This
+  covers `git diff`, `log`, and `show`, not `git add -p`. `delta` needs `less` 581 or later with
+  `-R` for links. Tools that take no link format, such as `eza` and
+  compilers, print `file://` links, which this does not catch.
+- **`scripts/rex-open`** reads a link, or `FILE[:LINE[:COL]]` from your shell, finds the session of
+  the pane on its host, opens the tab there, and asks the Rex app to show it. `--dry-run` prints
+  where a file would open. Failures go to a macOS notification and `~/.local/state/rex-open.log`.
+- **`scripts/rex-open-app.sh`** builds `~/Applications/RexOpen.app`, which claims `rex-open://`
+  and runs `scripts/rex-open`. `scripts/install.sh` runs it on the desktop and work profiles.
+
+In the Rex app, turn on Remote Control (Settings, Rex Server). Without it Rex refuses the request
+to show the new tab: the file still opens, but in a tab you do not see. Set Settings > Terminal >
+Links > Links that open apps to always, or Rex asks before each click.
+
+To do: when a Mitos already runs in the session, send the file to it instead of opening a tab.
+
 ## Rex selector
 
 `Cmd+Shift+O` opens **New Tab or Session** from `rex/.config/rex/init.lua`.

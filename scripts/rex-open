@@ -1,0 +1,145 @@
+#!/bin/zsh
+# rex-open: open a file in a new Rex tab, in the session of the pane that asked for it.
+#
+#   rex-open [--dry-run] FILE[:LINE[:COL]]
+#   rex-open [--dry-run] 'rex-open://open/PATH?line=N&column=M&host=NAME&block=BLOCK'
+#
+# Run from a pane, the first form opens the file in that pane's session (it needs $REX_BLOCK).
+# The second form is a link. A tool that prints terminal hyperlinks writes it (see
+# zsh/.zsh/rex-open.zsh), and RexOpen.app passes it here when you click it in Rex. The link names the
+# pane (block) and its host, so the file opens in the session you clicked in, on that host, even
+# when the Rex app runs on another machine.
+#
+# Mitos (ms) opens code and text. leaf opens Markdown, PDF, EPUB, HTML, Office files, and images.
+# Each opens in a new tab named after the file, in the working directory of the clicked pane.
+# To do later: open the file in a Mitos that already runs in the session.
+#
+# RexOpen.app starts this script with a bare PATH, so the tools it needs are appended below.
+
+emulate -L zsh
+setopt pipefail
+
+typeset -U path
+path+=(/opt/nanobrew/prefix/bin $HOME/.local/bin
+  "$HOME/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS"
+  /Applications/Tailscale.app/Contents/MacOS /usr/local/bin /usr/bin /bin)
+
+log="${XDG_STATE_HOME:-$HOME/.local/state}/rex-open.log"
+
+# fail MESSAGE: report the error on stderr, in the log, and as a macOS notification. The message
+# goes to osascript as an argument, never into AppleScript source.
+fail() {
+  print -u2 -r -- "rex-open: $1"
+  mkdir -p "${log:h}" 2>/dev/null
+  print -r -- "$(date '+%Y-%m-%d %H:%M:%S') $1" >>"$log" 2>/dev/null
+  (( $+commands[osascript] )) && osascript -e 'on run argv' \
+    -e 'display notification (item 1 of argv) with title "rex-open"' -e 'end run' -- "$1" >/dev/null 2>&1
+  exit 1
+}
+
+# decode TEXT: undo percent-encoding.
+decode() { printf '%b' "${1//\%/\\x}" }
+
+dry=false
+[[ ${1:-} == --dry-run ]] && { dry=true; shift }
+[[ -n ${1:-} ]] || fail "usage: rex-open [--dry-run] FILE[:LINE[:COL]] | rex-open://open/PATH?...&host=NAME&block=BLOCK"
+arg=$1
+
+file="" line="" col="" host="" block=""
+if [[ $arg == rex-open://* ]]; then
+  rest=${arg#rex-open://}
+  rest=${rest#open}
+  file=$(decode "${rest%%\?*}")
+  if [[ $rest == *\?* ]]; then
+    for pair in ${(s:&:)${rest#*\?}}; do
+      value=$(decode "${pair#*=}")
+      case ${pair%%=*} in
+        line) line=$value ;;
+        column) col=$value ;;
+        host) host=$value ;;
+        block) block=$value ;;
+      esac
+    done
+  fi
+else
+  file=$arg
+  # A name that exists as given is never split at a colon.
+  if [[ ! -e $file && $file =~ '^(.*):([0-9]+)(:([0-9]+))?$' ]]; then
+    file=$match[1] line=$match[2] col=$match[4]
+  fi
+  [[ $file == /* ]] || file=$PWD/$file
+  host=$(hostname -s)
+  block=${REX_BLOCK:-}
+fi
+[[ $file == /* ]] || fail "not an absolute path: $file"
+[[ -z $line || $line == <-> ]] || line=""
+[[ -z $col || $col == <-> ]] || col=""
+[[ -n $block ]] || fail "no pane to open $file in: the link or REX_BLOCK names none"
+
+# Which program opens the file
+case ${${file:e}:l} in
+  md|markdown|pdf|epub|html|htm|xhtml|doc|docx|odt|rtf|xls|xlsx|ods|ppt|pptx|odp \
+    |png|jpg|jpeg|gif|webp|svg|bmp|tif|tiff|heic|avif|ico)
+    prog=(leaf $file) ;;
+  *)
+    if [[ -n $line && -n $col && $file != *:* ]]; then
+      prog=(ms $file:$line:$col)
+    elif [[ -n $line ]]; then
+      prog=(ms +$line -- $file)
+    else
+      prog=(ms -- $file)
+    fi ;;
+esac
+
+# Which server holds the pane. A pane on this machine uses the local server. A pane elsewhere uses
+# that host's Rex server on the tailnet, named HOST-rex.
+here=${${$(hostname -s):l}%%.*}
+host=${${host:l}%%.*}
+rexcmd=(rex)
+if [[ -n $host && $host != $here ]]; then
+  suffix=$(tailscale status --json 2>/dev/null | jq -r '.MagicDNSSuffix // empty')
+  [[ -n $suffix ]] || fail "cannot reach $host: no Tailscale name suffix (is Tailscale running?)"
+  rexcmd=(rex -S "https://$host-rex.$suffix")
+fi
+(( $+commands[rex] )) || fail "rex not found"
+
+session=$($rexcmd window ls -s $block --json 2>/dev/null | jq -r '.session_id // empty')
+[[ -n $session ]] || fail "the pane $block is gone, or $host does not answer"
+
+# The new tab starts in the clicked pane's working directory (a file:// URL from the shell).
+dir=$($rexcmd block call -s $session -b $block pwd 2>/dev/null | jq -r '.pwd // empty')
+if [[ -n $dir ]]; then
+  dir=${dir#file://}
+  dir=$(decode "/${dir#*/}")
+else
+  dir=${file:h}
+fi
+
+if $dry; then
+  print -r -- "host:    ${host:-$here} ($rexcmd[*])"
+  print -r -- "session: $session"
+  print -r -- "pane:    $block"
+  print -r -- "dir:     $dir"
+  print -r -- "command: $prog[*]"
+  exit 0
+fi
+
+# `exec` ends the tab when the program quits. A login shell, because a program started with a bare
+# environment would miss PATH (ms and leaf are in ~/.local/bin and the nanobrew prefix).
+created=$($rexcmd window new -s $session ${file:t} -c $dir --json -- zsh -lic 'exec "$@"' rex-open $prog) \
+  || fail "could not open a tab in $session on ${host:-$here}"
+window=$(jq -r '.window_id // empty' <<<$created)
+
+# Show the new tab. The server cannot tell which session the app shows, so ask the app to switch.
+# Rex refuses this unless Remote Control is on (Rex Settings > Rex Server).
+tailname=$(tailnet-name.sh 2>/dev/null)
+app=$($rexcmd client ls --json 2>/dev/null | jq -r --arg from "from $tailname" --argjson remote "$([[ $rexcmd[*] == 'rex' ]] && echo false || echo true)" '
+  [.clients[] | select(.info.kind == "app" and .connection_state == "connected")
+   | select(if $remote then (.principal.display | endswith($from)) else (.principal.transport == "unix") end)
+  ][0].client_id // empty')
+if [[ -n $app && -n $window ]]; then
+  err=$($rexcmd -C $app do session.select session_id=$session window_id=$window 2>&1 >/dev/null) \
+    || print -u2 -r -- "rex-open: the tab opened, but Rex did not switch to it: ${err#Error: }"
+fi
+open -b com.superlogical.rex 2>/dev/null
+exit 0
