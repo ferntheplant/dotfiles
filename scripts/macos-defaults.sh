@@ -13,14 +13,20 @@ defaults write -globalDomain NSStatusItemSelectionPadding -int 2
 # macOS reads this at login.
 defaults write com.apple.spaces spans-displays -bool false
 
-# Hidden Bar (com.dwarvesv.minimalbar)
+# Hidden Bar (com.dwarvesv.minimalbar). The app is sandboxed, so macOS lets only a program with Full
+# Disk Access write its settings. Without that access, `defaults write` fails with "Could not write
+# domain". Skip the app then, so the rest of this script still runs.
 hiddenbar=com.dwarvesv.minimalbar
-defaults write "$hiddenbar" alwaysHiddenSectionEnabled -bool false
-defaults write "$hiddenbar" areSeparatorsHidden -bool true
-defaults write "$hiddenbar" isAutoHide -bool false
-defaults write "$hiddenbar" isAutoStart -bool true
-defaults write "$hiddenbar" numberOfSecondForAutoHide -int 5
-defaults write "$hiddenbar" useFullStatusBarOnExpandEnabled -bool true
+if defaults write "$hiddenbar" alwaysHiddenSectionEnabled -bool false 2>/dev/null; then
+  defaults write "$hiddenbar" areSeparatorsHidden -bool true
+  defaults write "$hiddenbar" isAutoHide -bool false
+  defaults write "$hiddenbar" isAutoStart -bool true
+  defaults write "$hiddenbar" numberOfSecondForAutoHide -int 5
+  defaults write "$hiddenbar" useFullStatusBarOnExpandEnabled -bool true
+else
+  echo "⏭️  Hidden Bar settings skipped: macOS did not let this terminal write them."
+  echo "   Give the terminal Full Disk Access in System Settings > Privacy & Security, then run again."
+fi
 
 # Sill (me.saffer.sill.mac). Sill reads these at launch, so quit and open Sill to apply a change.
 # Only the settings that differ from Sill's defaults are here. Sill keeps Launch at Login in

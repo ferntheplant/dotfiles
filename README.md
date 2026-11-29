@@ -337,8 +337,10 @@ opencode v2 reports its state to Rex itself with
 ## KVM
 
 [kvm-pilot](https://github.com/DustinTrap/kvm-pilot) is an MCP server that lets an agent use an
-IP-KVM: it reads the screen, and it can type, click, and control the power. This repo installs it
-on each agent machine. The KVM is a GL.iNet Comet on the home network. It controls a gaming PC.
+IP-KVM: it reads the screen, and it can type, click, and control the power. Only the machine that
+reaches the KVM uses it: the one that has `~/dotfiles/.work/kvm-pilot.zsh`. Any other machine does not
+link the `kvm-pilot` package and does not register the server. The KVM is a GL.iNet Comet on the home
+network. It controls a gaming PC.
 
 - **Package:** `pypi:kvm-pilot` in the mise config. `mise install` installs the `kvm-pilot` CLI and
   the `kvm-pilot-mcp` server.

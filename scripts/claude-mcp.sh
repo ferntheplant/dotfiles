@@ -3,9 +3,11 @@
 # file, so this script uses `claude mcp` and does not write the file. A server whose registration
 # already matches is skipped. A server whose registration differs is removed and added again.
 #
-# kvm-pilot: one server per KVM profile in ~/.config/kvm-pilot/config.toml. It is registered only
-# when the keychain has the profile's password (see scripts/kvm-pilot-mcp.sh), so a machine without
-# the password does not get a server that fails at every session start. The server starts read-only:
+# kvm-pilot: one server per KVM profile in ~/.config/kvm-pilot/config.toml. Only the machine that
+# reaches the KVM has ~/dotfiles/.work/kvm-pilot.zsh, so every other machine skips it without a
+# message. The server is registered only when the keychain has the profile's password (see
+# scripts/kvm-pilot-mcp.sh), so a machine without the password does not get a server that fails at
+# every session start. The server starts read-only:
 # the agent can read the screen and the state, but it cannot press keys, move the mouse, or change
 # the power. To allow an action, add a KVM_PILOT_MCP_ALLOW_* variable below (see "KVM" in README.md).
 set -euo pipefail
@@ -32,7 +34,9 @@ register() {
 }
 
 kvm_profile=comet
-if security find-generic-password -s kvm-pilot -a "$kvm_profile" >/dev/null 2>&1; then
+if [[ ! -f "$HOME/dotfiles/.work/kvm-pilot.zsh" ]]; then
+  : # This machine does not reach the KVM.
+elif security find-generic-password -s kvm-pilot -a "$kvm_profile" >/dev/null 2>&1; then
   register kvm-pilot "$(jq -n --arg cmd "$HOME/.local/bin/kvm-pilot-mcp.sh" --arg profile "$kvm_profile" '{
     type: "stdio",
     command: $cmd,

@@ -37,6 +37,10 @@ IGNORE_LIST=("handy" "node_modules" "themes" "tinycast" "vorssaint")
 DESKTOP_ONLY=("kanata" "librewolf" "paneru" "zed")
 # Packages for agents, which the infra profile does not install
 AGENT_ONLY=("claude" "fx" "kvm-pilot" "opencode")
+# kvm-pilot is for the one machine that reaches the KVM. That machine has the gitignored file
+# ~/dotfiles/.work/kvm-pilot.zsh. Any other machine unstows the package.
+kvm_machine=false
+[[ -f "$fixed_location/.work/kvm-pilot.zsh" ]] && kvm_machine=true
 # Packages for apps that have no Linux build (the server profile is for a Mac, so it keeps them)
 MACOS_ONLY=("ghostty")
 if [[ "$(uname -s)" == "Linux" ]]; then
@@ -86,7 +90,8 @@ for subdir in "$fixed_location"/*; do
 		elif [[ " ${IGNORE_LIST[*]} " == *" ${subdir_name} "* ]]; then
 			continue
 		elif [[ "$desktop" = false && " ${DESKTOP_ONLY[*]} " == *" ${subdir_name} "* ]] ||
-			[[ "$profile" = "infra" && " ${AGENT_ONLY[*]} " == *" ${subdir_name} "* ]]; then
+			[[ "$profile" = "infra" && " ${AGENT_ONLY[*]} " == *" ${subdir_name} "* ]] ||
+			[[ "$subdir_name" = "kvm-pilot" && "$kvm_machine" = false ]]; then
 			stow -D --no-folding "$subdir_name"
 		elif [[ " ${FOLDED[*]} " == *" ${subdir_name} "* ]]; then
 			stow_folded "$subdir_name"
