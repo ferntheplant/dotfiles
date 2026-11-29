@@ -53,3 +53,5 @@ true-color = true
 [keys.normal]
 C-a = "goto_line_start"
 C-e = "goto_line_end"
+C-p = "file_picker"
+"C-." = "hover"
