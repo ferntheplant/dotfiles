@@ -18,12 +18,12 @@ set -euo pipefail
 BASE="$HOME/dotfiles/claude/.claude/settings.base.json"
 TARGET="$HOME/.claude/settings.json"
 # Hook commands that the base file no longer has.
-RETIRED='["rtk hook claude"]'
+RETIRED='["rtk hook claude", "bash ~/.claude/hooks/rex-resume.sh"]'
 WORK=false
 AGENT_IDENTITY=""
 if [[ "$(cat "$HOME/dotfiles/.work/profile" 2>/dev/null)" = "work" ]]; then
   WORK=true
-  RETIRED='["rtk hook claude", "bash ~/.claude/hooks/agent-identity.sh"]'
+  RETIRED='["rtk hook claude", "bash ~/.claude/hooks/rex-resume.sh", "bash ~/.claude/hooks/agent-identity.sh"]'
 else
   AGENT_IDENTITY="$(jq -r '.model // "claude"' "$BASE")+claude@$("$HOME/dotfiles/scripts/tailnet-name.sh")"
 fi

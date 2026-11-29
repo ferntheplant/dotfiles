@@ -430,10 +430,7 @@ Alt. macOS can still take global shortcuts, such as `Ctrl+Left/Right` for Spaces
 ## Rex resume
 
 When the Rex server stops, for example after a crash, an update, or a reboot, it restores its
-sessions and panes at the next start. Each pane gets a new login shell. Rex resume runs
-`claude --resume <ID>` or `opencode --session <ID>` in each restored pane that ran Claude Code or
-opencode when the server stopped. The turn that the stop cut off does not continue. Other programs,
-and processes that the agent started, such as background shells, do not come back.
+sessions and panes at the next start. Each pane gets a new login shell.
 
 **Claude Code resumes natively on a Rex server from preview.25 on.** Rex's own resume rules
 ([Session Restore](https://www.superlogical.com/rex/docs/features/session-restore)) need the Rex
@@ -442,37 +439,26 @@ hook that `rex skill setup` installs. The built-in `claude` rule trusts the comm
 `claude -p`, does not resume. Check a pane with
 `rex block call -b "$REX_BLOCK" program_resume_records`: the chosen record has `trusted: true`.
 `rex server status` shows the server's version. A server restarts onto a newer installed build
-only when it stops and starts again.
+only when it stops and starts again. A pane that started under an older server keeps the old
+`rex` path in its `PATH`, so the Rex hook cannot report in that pane. Open a new pane to fix it.
 
-The rest of this section is the fallback for a server before preview.25, and the only resume for
-opencode, which does not report to Rex yet. When a Claude Code session starts on a native server,
-the hook also writes `<REX_BLOCK>.native` beside the pane's file, and the shell below leaves that
-pane to Rex. A session that started under an older server has no such file, and the shell resumes
-it. The shell keeps resuming opencode on every server. After every Rex server is on preview.25 or later, delete the Claude
-hook `claude/.claude/hooks/rex-resume.sh`, its entry in `claude/.claude/settings.base.json`, and
-the `claude` line in `rex-resume.zsh`.
+**opencode resumes through this repo**, because it does not report to Rex yet. Rex resume runs
+`opencode --session <ID>` in each restored pane that ran opencode when the server stopped. The turn
+that the stop cut off does not continue. Other programs, and processes that the agent started,
+such as background shells, do not come back. It has two parts, and needs no daemon:
 
-It has two parts, and needs no daemon:
-
-1. **Record:** the agent writes `~/.local/state/rex-resume/<REX_BLOCK>`. The file holds the
-   conversation ID, the directory, the transcript path, and the agent, separated by tabs. A file
-   without an agent is from Claude Code.
-   - Claude Code: the SessionStart hook `claude/.claude/hooks/rex-resume.sh`. The hook records
-     nothing for a `claude -p` run or a subagent. Each start, `/clear`, `/compact`, and resume
-     writes the file again.
-   - opencode: `tui.ts` in the `agent-context` plugin. It records the root session that the pane
-     shows, each time the pane shows another session. It leaves the transcript field empty.
-     `opencode run` does not record.
-2. **Resume:** `zsh/.zsh/rex-resume.zsh`, which `.zshrc` loads, does two things in a Rex pane:
-   - At each prompt, it removes the pane's file. A prompt means that the agent no longer runs in
+1. **Record:** `tui.ts` in the `agent-context` plugin writes `~/.local/state/rex-resume/<REX_BLOCK>`.
+   The file holds the session ID, the directory, an empty transcript field, and the agent
+   (`opencode`), separated by tabs. It records the root session that the pane shows, each time the
+   pane shows another session. `opencode run` does not record.
+2. **Resume:** `zsh/.zsh/rex-resume.zsh`, which `.zshrc` loads, does three things in a Rex pane:
+   - At each prompt, it removes the pane's file. A prompt means that opencode no longer runs in
      the pane. A server stop ends the shell before its next prompt, so the file stays.
    - In a new login shell, it reads the pane's file and removes it. At the first prompt, it runs
-     the agent's resume command, after a `cd` to the recorded directory if the shell is in another
+     `opencode --session <ID>`, after a `cd` to the recorded directory if the shell is in another
      directory. Rex restores each pane under its old ID, so the file names the restored pane.
-
-The shell does not resume a Claude conversation that has no transcript, because Claude writes the
-transcript at the first prompt only. Such a pane keeps its shell. The Claude hook deletes files
-older than 30 days, which panes closed while an agent ran leave behind.
+   - In a new login shell, it deletes files older than 30 days, which panes closed while opencode
+     ran leave behind. It ignores a file that names no agent, because the old Claude Code hook wrote it.
 
 ## Restart Rex on another Mac
 
