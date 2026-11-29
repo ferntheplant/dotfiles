@@ -152,9 +152,8 @@ if [[ "$install_packages" == true ]]; then
 	mise install
 fi
 
-# Desktop apps: macOS, Hidden Bar, and Sill defaults, Handy settings, and the app for rex-open:// links
+# Desktop apps: macOS, Hidden Bar, and Sill defaults, Handy settings
 if [[ "$desktop" = true ]]; then
 	"$fixed_location/scripts/macos-defaults.sh"
 	"$fixed_location/scripts/handy-settings.sh" import
-	"$fixed_location/scripts/rex-open-app.sh"
 fi

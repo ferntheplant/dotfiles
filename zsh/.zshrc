@@ -111,8 +111,5 @@ zsh-defer source "$HOME/.zsh/rose_pine_moon-zsh-syntax-highlighting.zsh"
 # Rex resume: run Claude Code again in a pane that Rex restored after its server stopped
 source "$HOME/.zsh/rex-resume.zsh"
 
-# Rex links: ripgrep and delta print links that open files in Rex (see "Rex links" in the README)
-source "$HOME/.zsh/rex-open.zsh"
-
 # Machine-only config (work env, aliases) from the gitignored ~/dotfiles/.work/
 for f in "$HOME"/dotfiles/.work/*.zsh(N); do source "$f"; done
