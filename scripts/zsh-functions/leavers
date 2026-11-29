@@ -44,27 +44,74 @@ leave-brew() {
     mv .Nanobrewfile.desktop.tmp .Nanobrewfile.desktop
 }
 
+# Save everything that this machine owns into ~/dotfiles, so a commit can include it:
+#   - the package lists (leave-brew)
+#   - the Handy and Rex app settings (scripts/handy-settings.sh and scripts/rex-settings.sh)
+# It changes files only. It does not commit or push.
+#
+#   leave-machine           write the files
+#   leave-machine --check   write nothing; fail when a file is out of date (the pre-commit hook runs this)
+#
+# The server and infra profiles own no shared files, so both forms do nothing there.
 leave-machine() {
-    echo "🚀 Leaving machine - capturing all package lists..."
-    
-    # Ensure we're in dotfiles directory
-    cd "$HOME/dotfiles" || {
+    local check=false
+    case "${1:-}" in
+        --check) check=true ;;
+        "") ;;
+        *) echo "usage: leave-machine [--check]" >&2; return 2 ;;
+    esac
+
+    local dotfiles="${LEAVE_DOTFILES:-$HOME/dotfiles}"
+    if [[ "$(cat "$dotfiles/.work/profile" 2>/dev/null)" == (server|infra) ]]; then
+        $check || echo "❌ leave-machine writes the shared files; do not run it on the server or infra profile"
+        $check
+        return
+    fi
+
+    local handy_store="$HOME/Library/Application Support/com.pais.handy/settings_store.json"
+    local has_handy=false has_rex=false
+    [[ -f $handy_store ]] && has_handy=true
+    defaults read com.superlogical.rex >/dev/null 2>&1 && has_rex=true
+
+    if $check; then
+        # Run each export into a scratch copy, then compare it with the file in the repo.
+        local tmp stale=()
+        tmp=$(mktemp -d) || return 1
+        mkdir -p "$tmp/pkg/.work" "$tmp/handy" "$tmp/rex"
+        cp "$dotfiles"/.Nanobrewfile "$dotfiles"/.Nanobrewfile.desktop "$tmp/pkg/"
+        local f
+        for f in profile Nanobrewfile; do
+            [[ -f "$dotfiles/.work/$f" ]] && cp "$dotfiles/.work/$f" "$tmp/pkg/.work/"
+        done
+        (cd "$tmp/pkg" && leave-brew) >/dev/null 2>&1 || { echo "leave-machine --check: leave-brew failed" >&2; rm -rf "$tmp"; return 1; }
+        for f in .Nanobrewfile .Nanobrewfile.desktop; do
+            cmp -s "$dotfiles/$f" "$tmp/pkg/$f" || stale+=("$f")
+        done
+        if $has_handy; then
+            HANDY_SETTINGS_FILE="$tmp/handy/settings.json" "$dotfiles/scripts/handy-settings.sh" export >/dev/null 2>&1
+            cmp -s "$dotfiles/handy/settings.json" "$tmp/handy/settings.json" || stale+=("handy/settings.json")
+        fi
+        if $has_rex; then
+            cp "$dotfiles/rex/settings.json" "$tmp/rex/settings.json"
+            [[ -f "$dotfiles/.work/rex-settings.json" ]] && cp "$dotfiles/.work/rex-settings.json" "$tmp/rex/local.json"
+            REX_SETTINGS_FILE="$tmp/rex/settings.json" REX_LOCAL_SETTINGS_FILE="$tmp/rex/local.json" \
+                "$dotfiles/scripts/rex-settings.sh" export >/dev/null 2>&1
+            cmp -s "$dotfiles/rex/settings.json" "$tmp/rex/settings.json" || stale+=("rex/settings.json")
+        fi
+        rm -rf "$tmp"
+        (( ${#stale} == 0 )) && return 0
+        echo "These files are out of date: ${stale[*]}" >&2
+        return 1
+    fi
+
+    echo "🚀 Leaving machine - capturing the package lists and app settings..."
+    cd "$dotfiles" || {
         echo "❌ Error: Not in dotfiles directory"
         return 1
     }
-    
-    # Capture all package lists
-    leave-brew
+    leave-brew || return 1
     echo "🔍 Nanobrewfile captured"
-    scripts/handy-settings.sh export
-
-    # Git operations if -c flag is passed
-    if [[ "$*" == *"-c"* ]]; then
-        echo "📝 Committing changes..."
-        git add .
-        git commit -m "Leaving machine - $(date '+%Y-%m-%d %H:%M:%S')"
-        git push origin main
-    fi
-    
-    echo "✅ Successfully left machine!"
+    $has_handy && scripts/handy-settings.sh export
+    $has_rex && scripts/rex-settings.sh export
+    echo "✅ Done. Review with git diff, then commit."
 }

@@ -38,6 +38,14 @@ for that step.
 Move a line by hand if it belongs in the other file. `leave-brew` does not run on the server or
 infra profile. Add a formula with no Linux build to `MACOS_ONLY` in `scripts/install-packages.sh`.
 
+`leave-machine` saves what a machine owns into this repo: the package lists (`leave-brew`) and the
+Handy and Rex settings (`scripts/handy-settings.sh export` and `scripts/rex-settings.sh export`).
+It changes files only, so review the diff and commit it yourself.
+`leave-machine --check` writes nothing and fails when one of those files is out of date.
+The pre-commit hook in `.githooks/` runs that check, and `install.sh` points `core.hooksPath` at it.
+A stopped commit means: run `leave-machine`, stage the changes, and commit again. Use
+`git commit --no-verify` to skip the check once. The server and infra profiles skip the check.
+
 A Mac can also have Homebrew in `/opt/homebrew`, which links to nanobrew's prefix, so the two
 tools share one Cellar. Nanobrew's kegs have no Homebrew install receipt, so Homebrew's autoremove
 takes them for unused dependencies: one `brew uninstall` removed most of them. The `homebrew`

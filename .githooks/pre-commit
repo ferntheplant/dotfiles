@@ -1,0 +1,11 @@
+#!/bin/zsh
+# Stop a commit when the files that `leave-machine` writes are out of date on this machine.
+# These files are the package lists and the Handy and Rex settings. Run `leave-machine`, review
+# the change, stage it, and commit again. To skip the check once, run `git commit --no-verify`.
+# The server and infra profiles skip the check. install.sh sets core.hooksPath to this folder.
+
+source "$HOME/dotfiles/scripts/zsh-functions/leavers" || exit 0
+leave-machine --check || {
+  print -u2 "❌ commit stopped: run leave-machine, review the changes, stage them, and commit again."
+  exit 1
+}

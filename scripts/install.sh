@@ -116,6 +116,9 @@ done
 	fi
 done
 
+# The pre-commit hook checks that `leave-machine` has saved the package lists and app settings
+git -C "$fixed_location" config core.hooksPath .githooks
+
 # fzf-tab is not packaged; .zshrc sources it from ~/.zsh
 if [[ ! -d "$HOME/.zsh/fzf-tab" ]]; then
 	git clone --depth 1 https://github.com/Aloxaf/fzf-tab "$HOME/.zsh/fzf-tab"
