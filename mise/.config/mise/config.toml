@@ -32,9 +32,6 @@ just = "latest"
 # install of the server. The server is a linked package: npm must skip its devDependencies and
 # its `prepare` script.
 "npm:typescript-language-server" = { version = "latest", depends = ["node"], postinstall = { run = "npm install --prefix \"$MISE_TOOL_INSTALL_PATH\" --omit=dev --ignore-scripts --no-fund --no-audit typescript@6.0.3", when = "always" } }
-# kvm-pilot, the MCP server that lets agents use the Comet KVM. Its profile is the kvm-pilot stow
-# package, and scripts/claude-mcp.sh registers it with Claude Code.
-"pypi:kvm-pilot" = "latest"
 shellcheck = "latest"
 yq = "latest"
 # Nanobrew installs mddog on macOS. Use the Linux releases from GitHub on Linux.

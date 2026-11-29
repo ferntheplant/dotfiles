@@ -342,7 +342,8 @@ reaches the KVM uses it: the one that has `~/dotfiles/.work/kvm-pilot.zsh`. Any 
 link the `kvm-pilot` package and does not register the server. The KVM is a GL.iNet Comet on the home
 network. It controls a gaming PC.
 
-- **Package:** `pypi:kvm-pilot` in the mise config. `mise install` installs the `kvm-pilot` CLI and
+- **Package:** `pypi:kvm-pilot`, in a machine-only mise config in `~/.config/mise/conf.d/`, not in
+  this repo's mise config. `mise install` installs the `kvm-pilot` CLI and
   the `kvm-pilot-mcp` server.
 - **Profile:** the `kvm-pilot` stow package links `~/.config/kvm-pilot/config.toml`. The `comet`
   profile has the Comet's address and login name, and the SSH login name for the PC.

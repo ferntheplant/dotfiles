@@ -22,6 +22,6 @@ work_env="$HOME/dotfiles/.work/kvm-pilot.zsh"
 # shellcheck source=/dev/null
 [[ -f "$work_env" ]] && source "$work_env"
 
-# mise installs kvm-pilot (pypi:kvm-pilot in the global mise config)
+# mise installs kvm-pilot (pypi:kvm-pilot in the machine-only mise config in ~/.config/mise/conf.d/)
 mise_bin="$(command -v mise || echo "$HOME/.local/bin/mise")"
 exec "$mise_bin" exec -- kvm-pilot-mcp "$@"
