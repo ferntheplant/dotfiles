@@ -58,10 +58,7 @@ rex.action{
 }
 rex.bind("cmd+shift+m", "float_toggle")
 
--- A one-screen form in a float: host, session, directory, and name, filled from
--- the focused pane. It opens a new tab or session. Use it in place of a split for unrelated work.
 local TERMINAL = "com.superlogical.terminal"
-local FORM_LABEL = "new-workflow"
 
 -- The working directory of a pane's foreground program, or nil.
 local function pane_cwd(block_id)
@@ -72,69 +69,14 @@ local function pane_cwd(block_id)
   return pwd and pwd.path or nil
 end
 
--- The rect of a block in a layout tree, as {x, y, w, h} fractions of its window.
-local function find_rect(node, block_id)
-  if type(node) ~= "table" then return nil end
-  if node.block_id == block_id and node.rect then return node.rect end
-  for _, child in pairs(node) do
-    local r = type(child) == "table" and find_rect(child, block_id)
-    if r then return r end
-  end
-end
-
--- Bounds for a float of about cols x rows cells, centered in the focused block's window.
-local function float_bounds(view, block_id, cols, rows)
-  local window = find_block(view, block_id)
-  local size = rex.block.call(TERMINAL, "size", { block_id = block_id })
-  local rect = window and find_rect(window.layers, block_id)
-  if not (size and rect and rect[3] > 0 and rect[4] > 0) then return { 0.25, 0.2, 0.5, 0.5 } end
-  local w = math.min(0.9, cols / (size.columns / rect[3]))
-  local h = math.min(0.9, rows / (size.rows / rect[4]))
-  return { (1 - w) / 2, (1 - h) / 3, w, h }
-end
-
-rex.action{
-  name = "new_workflow",
-  title = "New Tab or Session…",
-  description = "Pick a host, a session, and a directory, then open a new tab or session there.",
-  keywords = "new workflow tab session host directory project open zoxide",
-  run = function(ctx)
-    local view = rex.session.view{}
-    local window = view and (find_block(view, ctx.block_id))
-    local _, err = rex.session.new_layer{
-      window_id = window and window.window_id or nil,
-      bounds = window and float_bounds(view, ctx.block_id, 84, 26) or { 0.1, 0.1, 0.8, 0.8 },
-      focus = true,
-      layout = rex.layout.block{
-        flavor = TERMINAL .. ".shell",
-        label = FORM_LABEL,
-        options = {
-          command = {
-            os.getenv("HOME") .. "/.config/rex/new-workflow.py",
-            "--client", ctx.client_id or "",
-            "--session", ctx.session_id or "",
-            "--cwd", (ctx.block_id and pane_cwd(ctx.block_id)) or "",
-          },
-        },
-      },
-    }
-    if err then error(err, 0) end
-  end,
-}
-rex.bind("cmd+shift+o", "new_workflow")
-
--- Cmd+Enter submits the form. Anywhere else it keeps Rex's default, Split Pane Best Fit:
--- a key bound to a function no longer reaches the default, so do that split here.
+-- Cmd+Enter splits the pane like Rex's default Split Pane Best Fit, and the new pane starts in this
+-- pane's working directory.
 rex.bind("cmd+enter", function(ctx)
   if not ctx.block_id then return false end
   local view = rex.session.view{}
   if not view then return false end
   local _, _, block = find_block(view, ctx.block_id)
   if not block then return false end
-  if block.label == FORM_LABEL then
-    rex.block.call(TERMINAL, "write", { block_id = ctx.block_id, data = "\19" }) -- Ctrl+S
-    return true
-  end
   local size = rex.block.call(TERMINAL, "size", { block_id = ctx.block_id }) or {}
   local wide = (size.columns or 0) * (size.cell_width_px or 1) >= (size.rows or 0) * (size.cell_height_px or 1)
   rex.session.new_split{
@@ -151,5 +93,5 @@ end)
 -- Managed by `leaf rex install`; `leaf rex uninstall` removes it.
 -- plugin: 3811ef11085fa55a
 dofile("/Users/fjorn/.config/rex/plugins/leaf/init.lua").setup({ bin = { "/opt/nanobrew/prefix/bin/leaf" } })
--- open: idle classic
+-- open: document classic
 -- <<< leaf <<<
