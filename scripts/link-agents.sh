@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-# Link the agent material into ~/.claude, where Claude Code and omp find it:
+# Link the agent material into ~/.claude, where Claude Code and OpenCode find it:
 #   - each skill folder into ~/.claude/skills/<name>
 #   - the instructions folder to ~/.claude/agent-instructions, which claude/.claude/CLAUDE.md imports
 #
@@ -16,6 +16,9 @@ set -euo pipefail
 # The skill folders in the file come before .agents/skills, and the first folder with a skill name
 # wins. The first `instructions` line replaces .agents/instructions. Remove the file, or a line,
 # and run this script again to go back to the published copies.
+#
+# Create .work/no-global-skills to skip all global skill links from this script and remove the
+# links it still owns. The instructions link stays active.
 #
 # A name that something else already provides is skipped, such as the pillar repo's sync links on
 # the work laptop. The script records the links it makes in $STATE, so it can change or remove
@@ -43,6 +46,9 @@ if [[ -f "$SOURCES_FILE" ]]; then
   done < "$SOURCES_FILE"
 fi
 skill_sources+=("$DOTFILES/.agents/skills")
+if [[ -f "$DOTFILES/.work/no-global-skills" ]]; then
+  skill_sources=()
+fi
 [[ -n "$instructions" ]] || instructions="$DOTFILES/.agents/instructions"
 
 # --- Instructions ---
@@ -83,7 +89,7 @@ is_ours() {
     [[ "${owned_names[$i]}" == "$1" && "${owned_targets[$i]}" == "$target" ]] && return 0
   done
   [[ -f "$STATE" ]] && return 1
-  for source in "${skill_sources[@]}"; do
+  for source in "${skill_sources[@]+"${skill_sources[@]}"}"; do
     [[ "$target" == "$source"/* ]] && return 0
   done
   return 1
@@ -91,7 +97,7 @@ is_ours() {
 
 linked=()
 linked_targets=()
-for source in "${skill_sources[@]}"; do
+for source in "${skill_sources[@]+"${skill_sources[@]}"}"; do
   for skill in "$source"/*/; do
     [[ -d "$skill" ]] || continue
     skill="${skill%/}"
@@ -131,7 +137,7 @@ done
 if [[ ! -f "$STATE" ]]; then
   for link in "$SKILLS_TARGET"/*; do
     [[ -L "$link" && ! -e "$link" ]] || continue
-    for source in "${skill_sources[@]}"; do
+    for source in "${skill_sources[@]+"${skill_sources[@]}"}"; do
       if [[ "$(readlink "$link")" == "$source"/* ]]; then
         rm "$link"
         echo "🗑️  $(basename "$link") removed (skill deleted)"
