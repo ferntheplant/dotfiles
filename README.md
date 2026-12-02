@@ -227,6 +227,10 @@ Claude Code, opencode, and fx have shared settings in this repo.
   it to try a change before it is published here, or to add the skills that another checkout owns.
   The comment at the top of `scripts/link-agents.sh` gives the format. To go back to the published
   copies, remove the file and run the script again.
+- **Global skill opt-out:** Create the empty file `~/dotfiles/.work/no-global-skills`. Run
+  `scripts/link-agents.sh` to remove the global skill links that dotfiles still owns. The script
+  keeps the instructions link, project skills, and links from other tools. Remove the file to
+  enable global skill links again. Run `scripts/link-agents.sh` after the change.
 - **Settings:** each agent writes its own keys to its settings file, so the file is not a link.
   `scripts/claude-settings.sh`, `scripts/opencode-settings.sh`, and `scripts/fx-settings.sh` merge
   the base files into it.
