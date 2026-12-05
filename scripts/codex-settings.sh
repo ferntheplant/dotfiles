@@ -2,7 +2,7 @@
 set -euo pipefail
 umask 077
 
-# Merge shared root settings without rewriting Codex's project trust or runtime state.
+# Merge shared settings without rewriting Codex's project trust or runtime state.
 base="$HOME/dotfiles/codex/.codex/config.base.toml"
 target="$HOME/.codex/config.toml"
 mkdir -p "$(dirname "$target")"
@@ -30,24 +30,58 @@ base_text = base_path.read_text()
 base = tomllib.loads(base_text)
 original = target_path.read_text() if target_path.exists() else ''
 current = tomllib.loads(original)
-lines = original.splitlines(keepends=True)
-first_table = next((i for i, line in enumerate(lines) if line.lstrip().startswith('[')), len(lines))
-root = lines[:first_table]
-for key in base:
-    pattern = re.compile(r'^\s*' + re.escape(key) + r'\s*=.*(?:\n|$)')
-    matches = [i for i, line in enumerate(root) if pattern.fullmatch(line)]
-    if key in current and len(matches) != 1:
-        raise SystemExit(f'Cannot safely update {key} in {target_path}; use a simple root assignment')
-    if matches:
-        root[matches[0]] = ''
-result = base_text.rstrip() + '\n\n' + ''.join(root).lstrip('\n') + ''.join(lines[first_table:])
+# Apply the simple assignments in each shared table. Preserve all other keys.
+sections = {}
+section = ()
+for line in base_text.splitlines(keepends=True):
+    match = re.fullmatch(r"\s*\[([\w.]+)\]\s*\n?", line)
+    if match:
+        section = tuple(match.group(1).split('.'))
+    elif re.match(r"\s*[\w-]+\s*=", line):
+        key = line.split('=', 1)[0].strip()
+        sections.setdefault(section, {})[key] = line
+
+result = original
+for path, assignments in sections.items():
+    lines = result.splitlines(keepends=True)
+    if path:
+        header = '[' + '.'.join(path) + ']'
+        start = next((i for i, line in enumerate(lines) if line.strip() == header), None)
+        if start is None:
+            result = result.rstrip() + ('\n\n' if result.strip() else '') + header + '\n'
+            lines = result.splitlines(keepends=True)
+            start = len(lines) - 1
+        start += 1
+    else:
+        start = 0
+    end = next((i for i in range(start, len(lines)) if lines[i].lstrip().startswith('[')), len(lines))
+    part = lines[start:end]
+    current_table = current
+    for name in path:
+        current_table = current_table.get(name, {}) if isinstance(current_table, dict) else {}
+    for key, assignment in assignments.items():
+        pattern = re.compile(r'^\s*' + re.escape(key) + r'\s*=.*(?:\n|$)')
+        matches = [i for i, line in enumerate(part) if pattern.fullmatch(line)]
+        if key in current_table and len(matches) != 1:
+            raise SystemExit(f'Cannot safely update {".".join((*path, key))} in {target_path}')
+        if matches:
+            part[matches[0]] = assignment
+        else:
+            part.insert(0, assignment)
+    result = ''.join(lines[:start] + part + lines[end:])
+
 parsed = tomllib.loads(result)
-for key, value in base.items():
-    if parsed.get(key) != value:
-        raise SystemExit(f'Failed to apply {key}')
-for key, value in current.items():
-    if key not in base and parsed.get(key) != value:
-        raise SystemExit(f'Would change local setting {key}')
+def verify(expected, actual, prefix=()):
+    for key, value in expected.items():
+        if isinstance(value, dict):
+            verify(value, actual.get(key, {}), (*prefix, key))
+        elif actual.get(key) != value:
+            raise SystemExit(f'Failed to preserve or apply {".".join((*prefix, key))}')
+verify(base, parsed)
+def local_only(existing, shared):
+    return {key: local_only(value, shared.get(key, {})) if isinstance(value, dict) else value
+            for key, value in existing.items() if key not in shared or isinstance(value, dict) and isinstance(shared[key], dict)}
+verify(local_only(current, base), parsed)
 if result == original:
     print(f'{target_path} already has the base settings')
     raise SystemExit

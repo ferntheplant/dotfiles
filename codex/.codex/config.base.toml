@@ -1,5 +1,18 @@
 model = "gpt-6.1-terra"
 model_reasoning_effort = "high"
+service_tier = "default"
 project_doc_fallback_filenames = ["CLAUDE.md"]
 approval_policy = "never"
 sandbox_mode = "danger-full-access"
+
+[tui]
+status_line = ["model-with-reasoning", "current-dir", "git-branch", "context-used", "five-hour-limit", "weekly-limit"]
+status_line_use_colors = true
+status_line_provider = { server = "dotfiles_statusline", tool = "statusline" }
+
+[features]
+tui_extensions_statusline = true
+
+[mcp_servers.dotfiles_statusline]
+command = "sh"
+args = ["-c", 'exec python3 -u "$HOME/dotfiles/codex/.codex/statusline.py"']
