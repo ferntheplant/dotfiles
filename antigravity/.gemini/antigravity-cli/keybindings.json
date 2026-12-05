@@ -1,0 +1,4 @@
+{
+  "edit.undo": ["ctrl+-", "ctrl+_", "ctrl+shift+-"],
+  "edit.redo": ["ctrl+.", "ctrl+shift+z"]
+}

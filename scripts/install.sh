@@ -8,7 +8,7 @@ set -euo pipefail
 # The profile in the gitignored ~/dotfiles/.work/profile selects the packages:
 #   desktop (default)  every package
 #   server             no packages for desktop-only apps (a Mac server)
-#   infra              as server, and no agent config: no Claude Code, opencode, fx, or skills
+#   infra              as server, and no agent config: no Antigravity, Claude Code, opencode, fx, or skills
 #                      (a Linux server that runs services; agents reach it through Rex)
 #   work               as desktop (the Pillar laptop)
 # On Linux, the packages in MACOS_ONLY are skipped too. A package that the profile skips is
@@ -36,7 +36,7 @@ IGNORE_LIST=("handy" "node_modules" "themes" "tinycast" "vorssaint")
 # Packages for apps that the server and infra profiles do not install
 DESKTOP_ONLY=("kanata" "librewolf" "paneru" "zed")
 # Packages for agents, which the infra profile does not install
-AGENT_ONLY=("claude" "fx" "kvm-pilot" "opencode")
+AGENT_ONLY=("antigravity" "claude" "fx" "kvm-pilot" "opencode")
 # kvm-pilot is for the one machine that reaches the KVM. That machine has the gitignored file
 # ~/dotfiles/.work/kvm-pilot.zsh. Any other machine unstows the package.
 kvm_machine=false
@@ -80,7 +80,7 @@ done
 # Include legacy ~/.pi and ~/.omp only to clean up dangling dotfiles links; leave their runtime data alone.
 {
 	find "$HOME" -maxdepth 1 -type l 2>/dev/null
-	for dir in "$HOME/.config" "$HOME/.local/bin" "$HOME/.claude" "$HOME/.pi" "$HOME/.omp" "$HOME/.fx" "$HOME/.zsh"; do
+	for dir in "$HOME/.config" "$HOME/.local/bin" "$HOME/.claude" "$HOME/.gemini" "$HOME/.pi" "$HOME/.omp" "$HOME/.fx" "$HOME/.zsh"; do
 		[[ -d "$dir" ]] || continue
 		find "$dir" -name node_modules -prune -o -type l -print 2>/dev/null
 	done
@@ -108,6 +108,7 @@ fi
 # settings, and Claude's MCP servers.
 if [[ "$profile" != "infra" ]]; then
 	"$fixed_location/scripts/link-agents.sh"
+	"$fixed_location/scripts/antigravity-settings.sh"
 	"$fixed_location/scripts/claude-settings.sh"
 	"$fixed_location/scripts/opencode-settings.sh"
 	"$fixed_location/scripts/fx-settings.sh"

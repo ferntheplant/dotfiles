@@ -9,11 +9,11 @@ The gitignored `.work/profile` file selects what a machine gets. A machine witho
 | --- | --- | --- |
 | `desktop` | `.Nanobrewfile`, `.Nanobrewfile.desktop`, Kiri, Mitos, and fx | all of them |
 | `server` (a Mac server) | `.Nanobrewfile`, Kiri, Mitos, and fx | all except kanata, librewolf, paneru, and zed |
-| `infra` (a Linux server) | `.Nanobrewfile` without the casks and the macOS-only formulas | as `server`, and also not ghostty, claude, fx, kvm-pilot, or opencode |
+| `infra` (a Linux server) | `.Nanobrewfile` without the casks and the macOS-only formulas | as `server`, and also not ghostty, antigravity, claude, fx, kvm-pilot, or opencode |
 | `work` (the Pillar laptop) | as `desktop` | all of them |
 
 `infra` is for a Linux server that runs services.
-It gets no agent config: no Claude Code, opencode, or fx settings, no skills, and no MCP servers.
+It gets no agent config: no Antigravity, Claude Code, opencode, or fx settings, no skills, and no MCP servers.
 Agents run on the Mac server or a laptop and reach the Linux server through Rex.
 Linux supports only `infra`.
 `MACOS_ONLY` in `scripts/install-packages.sh` lists the formulas that Linux skips.
@@ -207,7 +207,7 @@ fj repo units prs --help   # merge styles and other pull request settings
 
 ## Agents
 
-Claude Code, opencode, and fx have shared settings in this repo.
+Antigravity, Claude Code, opencode, and fx have shared settings in this repo.
 
 - **Instructions:** two files in `.agents/instructions/`. `constitution.md` is the
   [Clanker Constitution](https://github.com/kenn-io/constitution), and `writing.md` is the
@@ -215,13 +215,15 @@ Claude Code, opencode, and fx have shared settings in this repo.
   are copies with local edits, recorded in `.agents/vendored-files.jsonc`. Another repo maintains
   them, merges upstream's changes, and publishes them here, so an edit here is lost at the next
   publish. `claude/.claude/CLAUDE.md` imports both through `~/.claude/agent-instructions`, a link
-  that `scripts/link-agents.sh` makes. opencode loads the same folder (see
+  that `scripts/link-agents.sh` makes. `antigravity/.gemini/AGENTS.md` inlines the same two files.
+  opencode loads the same folder (see
   [Shared instruction and skill discovery](#shared-instruction-and-skill-discovery)).
 - **Skills:** `.agents/skills/`. `scripts/link-agents.sh` links each skill into `~/.claude/skills/`
-  for Claude Code and opencode. The skills are copies, published here the same way as the
-  instructions and recorded in `.agents/vendored-skills.jsonc`. Claude Code also syncs the claude.ai
-  account skills (xlsx, pptx, and others) into `~/.claude/skills/synced/`. Neither agent shows
-  them to the model (see [opencode plugins](#opencode-plugins)).
+  for Claude Code, opencode, and Antigravity. The skills are copies, published here the same way as
+  the instructions and recorded in `.agents/vendored-skills.jsonc`. Claude Code also syncs the
+  claude.ai account skills (xlsx, pptx, and others) into `~/.claude/skills/synced/`. None of the
+  harnesses shows them to the model (see [opencode plugins](#opencode-plugins) and
+  [Antigravity settings](#antigravity-settings)).
 - **Local sources:** the gitignored `.work/agent-sources` file changes the material on one machine.
   It adds skill folders before `.agents/skills/`, and it can replace the instructions folder. Use
   it to try a change before it is published here, or to add the skills that another checkout owns.
@@ -232,10 +234,34 @@ Claude Code, opencode, and fx have shared settings in this repo.
   keeps the instructions link, project skills, and links from other tools. Remove the file to
   enable global skill links again. Run `scripts/link-agents.sh` after the change.
 - **Settings:** each agent writes its own keys to its settings file, so the file is not a link.
-  `scripts/claude-settings.sh`, `scripts/opencode-settings.sh`, and `scripts/fx-settings.sh` merge
-  the base files into it.
+  `scripts/antigravity-settings.sh`, `scripts/claude-settings.sh`, `scripts/opencode-settings.sh`,
+  and `scripts/fx-settings.sh` merge the base files into it.
 - **MCP servers:** `scripts/claude-mcp.sh` registers them with `claude mcp` at user scope, because
-  Claude Code owns `~/.claude.json`. The only registered server is kvm-pilot (see [KVM](#kvm)).
+  Claude Code owns `~/.claude.json`. `scripts/antigravity-settings.sh` merges the same entry into
+  `~/.gemini/config/mcp_config.json`. The only registered server is kvm-pilot (see [KVM](#kvm)).
+
+### Antigravity settings
+
+The `antigravity` stow package links the shared global rules, hooks, keybindings, and CLI status
+line:
+
+- `~/.gemini/AGENTS.md`: inlines `constitution.md` and `writing.md` from `~/.claude/agent-instructions`.
+- `~/.gemini/config/hooks/session-start.sh`: runs on `SessionStart` to inject Rex terminal context,
+  `$AGENT_INSTRUCTIONS_FILE` when set, and the agent identity (`<model>+agy@<host>`).
+- `~/.gemini/antigravity-cli/keybindings.json`: adds `Ctrl+-` (undo) and `Ctrl+.` (redo) to match opencode.
+- `~/.gemini/antigravity-cli/statusline.sh`: renders model, path and git branch, context usage, and
+  quota left across the terminal width.
+
+`scripts/antigravity-settings.sh` merges the JSON files that Antigravity owns:
+
+- `~/.gemini/config/skills.json`: loads `~/.claude/skills` and excludes `synced`.
+- `~/.gemini/config/hooks.json`: registers the `dotfiles-session-start` hook.
+- `~/.gemini/config/mcp_config.json`: registers `kvm-pilot` on the machine that reaches the KVM.
+- `~/.gemini/antigravity-cli/settings.json`: merges `antigravity/.gemini/antigravity-cli/settings.base.json`
+  (fullscreen alt-screen mode, no tips or feedback surveys, custom status line).
+
+Run `scripts/install.sh --config-only` or `scripts/antigravity-settings.sh` after a change to the
+base file. Base keys win, local keys stay, and a changed file gets a timestamped backup.
 
 ### opencode and fx settings
 
@@ -406,6 +432,10 @@ The fallback is `<model setting>+claude@<host>`.
 In opencode, the `server.ts` part of the `agent-context` plugin adds the identity and the trailer
 rule to each model request. It takes the model from the request, so a model switch changes the
 identity at once. opencode does not set `AGENT_IDENTITY` in the shell.
+
+In Antigravity, the `SessionStart` hook `antigravity/.gemini/config/hooks/session-start.sh` reads
+`modelName` from the hook payload and injects `<model>+agy@<host>` and the trailer rule as a
+session system message. It does not set `AGENT_IDENTITY` in the shell.
 
 ## Keyboard shortcuts
 
