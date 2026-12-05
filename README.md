@@ -263,6 +263,19 @@ line:
 Run `scripts/install.sh --config-only` or `scripts/antigravity-settings.sh` after a change to the
 base file. Base keys win, local keys stay, and a changed file gets a timestamped backup.
 
+### Codex CLI
+
+The `codex` package supplies shared defaults for the CLI. `scripts/codex-settings.sh` merges
+those defaults into `~/.codex/config.toml`, preserving project trust and other local settings.
+The merge needs Python 3.11 or later.
+The model and high reasoning effort match fx, and Codex also recognizes project `CLAUDE.md`
+files when `AGENTS.md` is absent. Authentication and session data stay on each machine.
+
+`scripts/link-agents.sh` links the shared skills into `~/.agents/skills` for Codex and generates
+`~/.codex/AGENTS.md` from the selected shared instruction source. Run the script again after
+changing those instructions. It leaves existing files and skills it does not own in place.
+
+
 ### opencode and fx settings
 
 The base files capture the shared harness preferences:

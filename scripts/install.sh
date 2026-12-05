@@ -36,7 +36,7 @@ IGNORE_LIST=("handy" "node_modules" "themes" "tinycast" "vorssaint")
 # Packages for apps that the server and infra profiles do not install
 DESKTOP_ONLY=("kanata" "librewolf" "paneru" "zed")
 # Packages for agents, which the infra profile does not install
-AGENT_ONLY=("antigravity" "claude" "fx" "kvm-pilot" "opencode")
+AGENT_ONLY=("antigravity" "claude" "codex" "fx" "kvm-pilot" "opencode")
 # kvm-pilot is for the one machine that reaches the KVM. That machine has the gitignored file
 # ~/dotfiles/.work/kvm-pilot.zsh. Any other machine unstows the package.
 kvm_machine=false
@@ -110,6 +110,7 @@ if [[ "$profile" != "infra" ]]; then
 	"$fixed_location/scripts/link-agents.sh"
 	"$fixed_location/scripts/antigravity-settings.sh"
 	"$fixed_location/scripts/claude-settings.sh"
+	"$fixed_location/scripts/codex-settings.sh"
 	"$fixed_location/scripts/opencode-settings.sh"
 	"$fixed_location/scripts/fx-settings.sh"
 	"$fixed_location/scripts/claude-mcp.sh"
