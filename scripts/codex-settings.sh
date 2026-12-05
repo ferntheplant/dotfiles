@@ -91,3 +91,59 @@ with tempfile.NamedTemporaryFile('w', dir=target_path.parent, delete=False) as t
 os.replace(temp_path, target_path)
 print(f'Updated {target_path}')
 PY
+
+# Save the Tailscale machine name for the SessionStart identity hook.
+state="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles"
+mkdir -p "$state"
+"$HOME/dotfiles/scripts/tailnet-name.sh" > "$state/tailnet-name"
+
+# Install the Rex skill stub for Codex before merging hooks.json when rex is available.
+if command -v rex >/dev/null 2>&1 && [[ ! -f "$HOME/.agents/skills/rex/SKILL.md" ]]; then
+  rex skill setup --agent codex --session-naming >/dev/null 2>&1 || true
+fi
+
+# Merge managed SessionStart hooks into ~/.codex/hooks.json (Rex context + agent identity).
+# The work profile keeps Codex's own commit trailer and omits the identity hook.
+hooks_target="$HOME/.codex/hooks.json"
+[[ -s "$hooks_target" ]] || printf '{}\n' > "$hooks_target"
+work=false
+[[ "$(cat "$HOME/dotfiles/.work/profile" 2>/dev/null || true)" = "work" ]] && work=true
+
+hooks_merged=$(jq -n --slurpfile cur "$hooks_target" --argjson work "$work" '
+  def add_group($have; $group; $cmd):
+    if any($have[]; any(.hooks[]?; .command == $cmd)) then $have else $have + [$group] end;
+  def drop_cmd($have; $cmd):
+    $have | map(select(any(.hooks[]?; .command == $cmd) | not));
+  ($cur[0].hooks // {}) as $h
+  | ($h.SessionStart // []) as $ss
+  | add_group($ss;
+      {hooks: [{
+        type: "command",
+        command: "/bin/sh -c '\''rex __internal session-start --agent codex 2>/dev/null || true'\''",
+        timeout: 5,
+        statusMessage: "Loading Rex terminal context"
+      }]};
+      "/bin/sh -c '\''rex __internal session-start --agent codex 2>/dev/null || true'\''") as $ss
+  | (if $work then
+       drop_cmd($ss; "bash ~/.codex/hooks/agent-identity.sh")
+     else
+       add_group($ss;
+         {hooks: [{
+           type: "command",
+           command: "bash ~/.codex/hooks/agent-identity.sh",
+           timeout: 5,
+           statusMessage: "Loading agent identity"
+         }]};
+         "bash ~/.codex/hooks/agent-identity.sh")
+     end) as $ss
+  | $cur[0] | .hooks = ($h + {SessionStart: $ss})
+')
+
+if [[ "$hooks_merged" == "$(jq . "$hooks_target" 2>/dev/null || true)" ]]; then
+  echo "$hooks_target already has the base hooks"
+else
+  backup="$hooks_target.$(date +%Y%m%d%H%M%S).bak"
+  cp "$hooks_target" "$backup"
+  printf '%s\n' "$hooks_merged" > "$hooks_target"
+  echo "Updated $hooks_target (backup: $backup)"
+fi

@@ -3,7 +3,7 @@ model_reasoning_effort = "high"
 service_tier = "default"
 project_doc_fallback_filenames = ["CLAUDE.md"]
 approval_policy = "never"
-sandbox_mode = "danger-full-access"
+sandbox_mode = "workspace-write"
 
 [tui]
 status_line = ["model-with-reasoning", "current-dir", "git-branch", "context-used", "five-hour-limit", "weekly-limit"]

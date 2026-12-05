@@ -3,9 +3,8 @@ set -euo pipefail
 umask 077
 
 # Merge the shared Antigravity config into its writable files; base keys win, local keys survive:
-#   ~/.gemini/config/skills.json              (shared skills from ~/.claude/skills, excluding synced/)
-#   ~/.gemini/config/hooks.json               (SessionStart hook: Rex context, identity, extra instructions)
-#   ~/.gemini/config/mcp_config.json          (kvm-pilot MCP server on the machine that reaches the KVM)
+#   ~/.gemini/config/skills.json               (shared skills from ~/.claude/skills, excluding synced/)
+#   ~/.gemini/config/hooks.json                (SessionStart hook: Rex context, identity, extra instructions)
 #   ~/.gemini/antigravity-cli/settings.json    (CLI TUI preferences and custom status line)
 #   ~/.gemini/antigravity-cli/keybindings.json (CLI keybindings; agy rewrites this file on startup)
 # Keep auth, sessions, caches, and machine-local settings out of the stow package.
@@ -88,31 +87,12 @@ hooks_merged=$(jq -n --argjson cur "$hooks_cur" '
 ')
 write_json "$hooks_target" "$hooks_merged"
 
-# --- Global MCP servers (~/.gemini/config/mcp_config.json) ---
-kvm_profile=comet
-if [[ ! -f "$DOTFILES/.work/kvm-pilot.zsh" ]]; then
-  : # This machine does not reach the KVM.
-elif security find-generic-password -s kvm-pilot -a "$kvm_profile" >/dev/null 2>&1; then
-  mcp_target="$CONFIG_DIR/mcp_config.json"
+# Remove legacy kvm-pilot MCP entry if present (agents use the kvm-pilot CLI directly).
+mcp_target="$CONFIG_DIR/mcp_config.json"
+if [[ -s "$mcp_target" ]] && jq -e '.mcpServers["kvm-pilot"]' "$mcp_target" >/dev/null 2>&1; then
   mcp_cur=$(read_json "$mcp_target")
-  mcp_merged=$(jq -n --argjson cur "$mcp_cur" \
-    --arg cmd "$HOME/.local/bin/kvm-pilot-mcp.sh" --arg profile "$kvm_profile" '
-    $cur
-    | .mcpServers = ((.mcpServers // {}) + {
-        "kvm-pilot": {
-          command: $cmd,
-          args: [],
-          env: {
-            KVM_PILOT_PROFILE: $profile,
-            KVM_PILOT_MCP_READ_ONLY: "1"
-          }
-        }
-      })
-  ')
+  mcp_merged=$(jq -n --argjson cur "$mcp_cur" '$cur | del(.mcpServers["kvm-pilot"])')
   write_json "$mcp_target" "$mcp_merged"
-else
-  echo "⏭️  MCP server kvm-pilot skipped: the keychain has no password for $kvm_profile"
-  echo "   Add it with: security add-generic-password -s kvm-pilot -a $kvm_profile -w"
 fi
 
 # --- CLI settings (~/.gemini/antigravity-cli/settings.json) ---

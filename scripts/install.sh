@@ -8,7 +8,7 @@ set -euo pipefail
 # The profile in the gitignored ~/dotfiles/.work/profile selects the packages:
 #   desktop (default)  every package
 #   server             no packages for desktop-only apps (a Mac server)
-#   infra              as server, and no agent config: no Antigravity, Claude Code, opencode, fx, or skills
+#   infra              as server, and no agent config: no Antigravity, Claude Code, Codex, opencode, fx, or skills
 #                      (a Linux server that runs services; agents reach it through Rex)
 #   work               as desktop (the Pillar laptop)
 # On Linux, the packages in MACOS_ONLY are skipped too. A package that the profile skips is
@@ -80,7 +80,7 @@ done
 # Include legacy ~/.pi and ~/.omp only to clean up dangling dotfiles links; leave their runtime data alone.
 {
 	find "$HOME" -maxdepth 1 -type l 2>/dev/null
-	for dir in "$HOME/.config" "$HOME/.local/bin" "$HOME/.claude" "$HOME/.gemini" "$HOME/.pi" "$HOME/.omp" "$HOME/.fx" "$HOME/.zsh"; do
+	for dir in "$HOME/.config" "$HOME/.local/bin" "$HOME/.claude" "$HOME/.codex" "$HOME/.gemini" "$HOME/.pi" "$HOME/.omp" "$HOME/.fx" "$HOME/.zsh"; do
 		[[ -d "$dir" ]] || continue
 		find "$dir" -name node_modules -prune -o -type l -print 2>/dev/null
 	done
@@ -104,8 +104,8 @@ if [[ ! -d "$HOME/.zsh/zsh-defer" ]]; then
 	git clone --depth 1 https://github.com/romkatv/zsh-defer "$HOME/.zsh/zsh-defer"
 fi
 
-# Agent config: skills and instructions (in the hidden .agents/, which the loop above skips), harness
-# settings, and Claude's MCP servers.
+# Agent config: skills and instructions (in the hidden .agents/, which the loop above skips) and
+# harness settings.
 if [[ "$profile" != "infra" ]]; then
 	"$fixed_location/scripts/link-agents.sh"
 	"$fixed_location/scripts/antigravity-settings.sh"
@@ -113,7 +113,6 @@ if [[ "$profile" != "infra" ]]; then
 	"$fixed_location/scripts/codex-settings.sh"
 	"$fixed_location/scripts/opencode-settings.sh"
 	"$fixed_location/scripts/fx-settings.sh"
-	"$fixed_location/scripts/claude-mcp.sh"
 fi
 
 # Remove only the exact legacy Pi override generated here, on every profile. Preserve user edits

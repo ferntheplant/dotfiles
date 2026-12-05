@@ -234,11 +234,8 @@ Antigravity, Claude Code, opencode, and fx have shared settings in this repo.
   keeps the instructions link, project skills, and links from other tools. Remove the file to
   enable global skill links again. Run `scripts/link-agents.sh` after the change.
 - **Settings:** each agent writes its own keys to its settings file, so the file is not a link.
-  `scripts/antigravity-settings.sh`, `scripts/claude-settings.sh`, `scripts/opencode-settings.sh`,
-  and `scripts/fx-settings.sh` merge the base files into it.
-- **MCP servers:** `scripts/claude-mcp.sh` registers them with `claude mcp` at user scope, because
-  Claude Code owns `~/.claude.json`. `scripts/antigravity-settings.sh` merges the same entry into
-  `~/.gemini/config/mcp_config.json`. The only registered server is kvm-pilot (see [KVM](#kvm)).
+  `scripts/antigravity-settings.sh`, `scripts/claude-settings.sh`, `scripts/codex-settings.sh`,
+  `scripts/opencode-settings.sh`, and `scripts/fx-settings.sh` merge the base files into it.
 
 ### Antigravity settings
 
@@ -254,9 +251,8 @@ The `antigravity` stow package links the shared global rules, hooks, and CLI sta
 
 - `~/.gemini/config/skills.json`: loads `~/.claude/skills` and excludes `synced`.
 - `~/.gemini/config/hooks.json`: registers the `dotfiles-session-start` hook.
-- `~/.gemini/config/mcp_config.json`: registers `kvm-pilot` on the machine that reaches the KVM.
 - `~/.gemini/antigravity-cli/settings.json`: merges `antigravity/.gemini/antigravity-cli/settings.base.json`
-  (fullscreen alt-screen mode, no tips or feedback surveys, custom status line).
+  (sandboxed auto mode without prompts, fullscreen alt-screen mode, no tips or surveys, custom status line).
 - `~/.gemini/antigravity-cli/keybindings.json`: merges `antigravity/.gemini/antigravity-cli/keybindings.base.json`
   (`Ctrl+-` undo and `Ctrl+.` redo to match opencode).
 
@@ -265,13 +261,14 @@ base file. Base keys win, local keys stay, and a changed file gets a timestamped
 
 ### Codex CLI
 
-The `codex` package supplies shared defaults for the CLI. `scripts/codex-settings.sh` merges
-those defaults into `~/.codex/config.toml`, preserving project trust and other local settings.
-The merge needs Python 3.11 or later.
-The model and high reasoning effort match fx, and Codex also recognizes project `CLAUDE.md`
-files when `AGENTS.md` is absent. Authentication and session data stay on each machine.
-The experimental custom status line shows context use and the remaining five-hour and weekly
-limits, with reset times. Restart Codex after the settings change.
+The `codex` package supplies shared defaults, hooks, and the custom status line for the CLI.
+`scripts/codex-settings.sh` merges `codex/.codex/config.base.toml` into `~/.codex/config.toml`
+(preserving project trust and local settings) and merges the managed `SessionStart` hooks into
+`~/.codex/hooks.json` (Rex context and `codex/.codex/hooks/agent-identity.sh`). The merge needs
+Python 3.11 or later. Codex runs with `sandbox_mode = "workspace-write"` and
+`approval_policy = "never"`, and recognizes project `CLAUDE.md` files when `AGENTS.md` is absent.
+The custom status line (`codex/.codex/statusline.py`) matches Claude Code's colors and layout, and
+adds a dim `stopped at HH:MM` row while idle. Restart Codex after a settings or status line change.
 
 `scripts/link-agents.sh` links the shared skills into `~/.agents/skills` for Codex and generates
 `~/.codex/AGENTS.md` from the selected shared instruction source. Run the script again after
@@ -388,40 +385,28 @@ opencode v2 reports its state to Rex itself with
 
 ## KVM
 
-[kvm-pilot](https://github.com/DustinTrap/kvm-pilot) is an MCP server that lets an agent use an
-IP-KVM: it reads the screen, and it can type, click, and control the power. Only the machine that
-reaches the KVM uses it: the one that has `~/dotfiles/.work/kvm-pilot.zsh`. Any other machine does not
-link the `kvm-pilot` package and does not register the server. The KVM is a GL.iNet Comet on the home
-network. It controls a gaming PC.
+[kvm-pilot](https://github.com/DustinTrap/kvm-pilot) is a CLI that lets you or an agent use an
+IP-KVM: it reads the screen, types, clicks, and controls power. Only the machine that reaches the
+KVM uses it: the one that has `~/dotfiles/.work/kvm-pilot.zsh`. Any other machine skips the
+`kvm-pilot` package. The KVM is a GL.iNet Comet on the home network. It controls a gaming PC.
 
 - **Package:** `pypi:kvm-pilot`, in a machine-only mise config in `~/.config/mise/conf.d/`, not in
-  this repo's mise config. `mise install` installs the `kvm-pilot` CLI and
-  the `kvm-pilot-mcp` server.
+  this repo's mise config. `mise install` installs the `kvm-pilot` CLI.
 - **Profile:** the `kvm-pilot` stow package links `~/.config/kvm-pilot/config.toml`. The `comet`
   profile has the Comet's address and login name, and the SSH login name for the PC.
 - **SSH host:** machine-only. `~/dotfiles/.work/kvm-pilot.zsh` exports `KVM_PILOT_SSH_HOST`, the PC's
-  SSH address. `.zshrc` sources it for the CLI, and `scripts/kvm-pilot-mcp.sh` sources it for the
-  server. Without it, kvm-pilot has no SSH channel to the PC.
+  SSH address. `.zshrc` sources it for the CLI. Without it, kvm-pilot has no SSH channel to the PC.
 - **Password:** the macOS keychain, as service `kvm-pilot` and account `comet`. The password is not
-  in this repo. `scripts/kvm-pilot-mcp.sh` reads it and starts the server.
-- **Registration:** `scripts/claude-mcp.sh` (run by `install.sh`) registers the server only on a
-  machine whose keychain has the password. Without it, the script prints the command to add it.
+  in this repo. Pass it in `KVM_PILOT_PASSWD` when you run the CLI.
 
-To set up a machine, add the password. Run `install.sh --config-only` to register the server:
+To set up a machine, add the password to the keychain:
 
 ```bash
 security add-generic-password -s kvm-pilot -a comet -w   # prompts for the Comet admin password
-scripts/install.sh --config-only
-claude mcp get kvm-pilot                                 # expect: Status: ✔ Connected
 ```
 
-The server starts read-only (`KVM_PILOT_MCP_READ_ONLY=1`). The agent can take screenshots and read
-the state, but it cannot press keys, move the mouse, or change the power. To allow one type of
-action, add its `KVM_PILOT_MCP_ALLOW_*` variable (such as `KVM_PILOT_MCP_ALLOW_HID` for the keyboard
-and mouse) to the registration in `scripts/claude-mcp.sh`, and remove `KVM_PILOT_MCP_READ_ONLY`.
-Each action still asks for approval. The
-[MCP server README](https://github.com/DustinTrap/kvm-pilot/blob/main/src/kvm_pilot/mcp/README.md)
-lists the variables.
+Agents call the `kvm-pilot` CLI directly rather than an MCP server, so no per-harness MCP
+registration is necessary.
 
 ## Agent identity
 
@@ -451,6 +436,10 @@ identity at once. opencode does not set `AGENT_IDENTITY` in the shell.
 In Antigravity, the `SessionStart` hook `antigravity/.gemini/config/hooks/session-start.sh` reads
 `modelName` from the hook payload and injects `<model>+agy@<host>` and the trailer rule as a
 session system message. It does not set `AGENT_IDENTITY` in the shell.
+
+In Codex, the `SessionStart` hook `codex/.codex/hooks/agent-identity.sh` reads the model from the
+hook payload or `~/.codex/config.toml` and injects `<model>+codex@<host>` and the trailer rule via
+`additionalContext`. It does not set `AGENT_IDENTITY` in the shell.
 
 ## Keyboard shortcuts
 

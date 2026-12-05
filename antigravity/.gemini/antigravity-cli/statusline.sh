@@ -76,7 +76,7 @@ model_family=""
 model_lc=$(printf '%s' "$model" | tr '[:upper:]' '[:lower:]')
 case "$model_lc" in
   *gemini*) model_family="gemini" ;;
-  *claude*|*gpt*|*opus*|*sonnet*|*haiku*) model_family="claude|gpt" ;;
+  *claude*|*gpt*|*opus*|*sonnet*|*haiku*) model_family="3p|claude|gpt" ;;
 esac
 
 quota_labels=()
@@ -130,7 +130,18 @@ fmt_epoch() {
 }
 
 agent_state=$(field '.agent_state')
+conv_id=$(field '.conversation_id')
+[ -n "$conv_id" ] || conv_id=$(field '.session_id')
 transcript_path=$(field '.transcript_path')
+# Antigravity CLI sometimes omits "-cli" in transcript_path; fall back to the CLI brain path.
+if [ -n "$transcript_path" ] && [ ! -f "$transcript_path" ]; then
+  alt_path="${transcript_path/\/.gemini\/antigravity\//\/.gemini\/antigravity-cli\/}"
+  [ -f "$alt_path" ] && transcript_path="$alt_path"
+fi
+if { [ -z "$transcript_path" ] || [ ! -f "$transcript_path" ]; } && [ -n "$conv_id" ]; then
+  alt_path="$HOME/.gemini/antigravity-cli/brain/$conv_id/.system_generated/logs/transcript.jsonl"
+  [ -f "$alt_path" ] && transcript_path="$alt_path"
+fi
 stopped_stamp=""
 if [ "$agent_state" = "idle" ] && [ -n "$transcript_path" ] && [ -f "$transcript_path" ]; then
   stopped_epoch=$(stat -f %m "$transcript_path" 2>/dev/null || stat -c %Y "$transcript_path" 2>/dev/null || true)

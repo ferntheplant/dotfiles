@@ -1,8 +1,8 @@
 // The TUI part of the status-footer plugin. It adds two things:
 //
-//   - In the footer row, after opencode's own cwd:branch: the context that remains, and the
-//     five-hour and weekly quota that remains for the provider of the selected model, with the time
-//     to each reset. Example: `62% ctx left · 5h 71% (2h10m)  7d 38% (3d4h)`.
+//   - In the footer row, after opencode's own cwd:branch: the context used and the five-hour and
+//     weekly quota that remain for the provider of the selected model, matching Claude Code's
+//     colors and style. Example: `Ctx 38% 76k/200k · Left: S 71% (2h10m) W 38% (3d4h)`.
 //   - In the row above the input: `stopped at HH:MM`, the time that the last turn ended. Use it to
 //     tell whether the provider prompt cache has likely expired.
 //
@@ -13,7 +13,7 @@
 //
 // Written without JSX, so opencode loads the file as it is, with no build step.
 import { Plugin } from "@opencode/plugin/tui"
-import type { RGBA } from "@opentui/core"
+import { RGBA } from "@opentui/core"
 import { createElement, insert, setProp } from "@opentui/solid"
 import { createSignal, type JSX } from "solid-js"
 import { QuotaRpc, type QuotaReport, type QuotaSnapshot, type QuotaWindow } from "./rpc.ts"
@@ -36,6 +36,24 @@ function line(runs: () => Run[]): JSX.Element {
   return node("text", { wrapMode: "none", flexShrink: 0 }, [
     () => runs().map((run) => node("span", { style: { fg: run.color } }, [run.text])),
   ])
+}
+
+function fmtTokens(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
+  if (n >= 1_000) return `${Math.round(n / 1_000)}k`
+  return String(Math.round(n))
+}
+
+function isLightBg(bg: RGBA | undefined): boolean {
+  if (!bg) return false
+  return 0.299 * bg.r + 0.587 * bg.g + 0.114 * bg.b > 0.5
+}
+
+// Match Ghostty's Rosé Pine Moon (dark) and Rosé Pine Dawn (light) ANSI palette used by Claude Code.
+function ansiColors(light: boolean) {
+  return light
+    ? { cyan: RGBA.fromHex("#d7827e"), yellow: RGBA.fromHex("#ea9d34"), magenta: RGBA.fromHex("#907aa9"), red: RGBA.fromHex("#b4637a") }
+    : { cyan: RGBA.fromHex("#ea9a97"), yellow: RGBA.fromHex("#f6c177"), magenta: RGBA.fromHex("#c4a7e7"), red: RGBA.fromHex("#eb6f92") }
 }
 
 function countdown(reset: number | undefined, now: number): string {
@@ -87,8 +105,8 @@ export default Plugin.define({
       }
     }
 
-    // Context left: the tokens of the last reply with usage, against the selected model's window.
-    const contextLeft = (sessionID: string | undefined): number | undefined => {
+    // Context used: the tokens of the last reply with usage, against the selected model's window.
+    const contextUsage = (sessionID: string | undefined): { pct: number; used: number; window: number } | undefined => {
       if (!sessionID) return undefined
       const messages = ctx.data.session.message.list(sessionID)
       let used = 0
@@ -106,39 +124,46 @@ export default Plugin.define({
         ?.find((m) => m.providerID === current?.providerID && (m.modelID === current?.modelID || m.id === current?.modelID))
       const window = model?.limit.context
       if (!window) return undefined
-      return Math.max(0, Math.min(100, Math.round(100 - (used / window) * 100)))
+      return { pct: Math.max(0, Math.min(100, Math.round((used / window) * 100))), used, window }
     }
 
-    const quotaRuns = (label: string, snapshot: QuotaSnapshot | null | undefined, window: QuotaWindow | undefined, at: number): Run[] => {
-      const t = theme()
-      if (!snapshot || !window) return [{ text: `${label} `, color: t.text.muted }, { text: "?", color: t.text.feedback.warning.base }]
+    const quotaRun = (
+      label: string,
+      snapshot: QuotaSnapshot | null | undefined,
+      window: QuotaWindow | undefined,
+      at: number,
+      baseColor: RGBA,
+      red: RGBA,
+    ): Run => {
+      if (!snapshot || !window) return { text: `${label} ?`, color: baseColor }
       const expired = window.resetsAt !== undefined && window.resetsAt <= at
       const stale = at - snapshot.at > STALE_MS
       const left = Math.max(0, Math.min(100, Math.round(100 - window.usedPercent)))
-      const color =
-        expired || stale || left <= 20 ? t.text.feedback.warning.base : left <= 50 ? t.text.feedback.info.base : t.text.feedback.success.base
-      return [
-        { text: `${label} `, color: t.text.muted },
-        { text: expired ? "?" : `${stale ? "~" : ""}${left}%`, color },
-        { text: ` (${countdown(window.resetsAt, at)})`, color: t.text.faint },
-      ]
+      const color = expired || left <= 20 ? red : baseColor
+      const pct = expired ? "?" : `${stale ? "~" : ""}${left}%`
+      return { text: `${label} ${pct} (${countdown(window.resetsAt, at)})`, color }
     }
 
     const footerRuns = (sessionID: string | undefined): Run[] => {
       const t = theme()
+      const colors = ansiColors(isLightBg((t as { background?: { base?: RGBA } }).background?.base))
       const at = now()
-      const left = contextLeft(sessionID)
+      const usage = contextUsage(sessionID)
       const runs: Run[] = [
         { text: " · ", color: t.text.faint },
-        { text: `${left ?? "?"}% ctx left`, color: left !== undefined && left <= 20 ? t.text.feedback.warning.base : t.text.muted },
+        {
+          text: usage ? `Ctx ${usage.pct}% ${fmtTokens(usage.used)}/${fmtTokens(usage.window)}` : "Ctx ?",
+          color: colors.cyan,
+        },
       ]
       const id = provider()
       const snapshot = id === "opencode-go" ? go() : id ? report()[id] : undefined
       if (id === "opencode-go" || (id && id in report())) {
         runs.push({ text: " · ", color: t.text.faint })
-        runs.push(...quotaRuns("5h", snapshot, snapshot?.five, at))
-        runs.push({ text: "  " })
-        runs.push(...quotaRuns("7d", snapshot, snapshot?.week, at))
+        runs.push({ text: "Left: ", color: t.text.muted })
+        runs.push(quotaRun("S", snapshot, snapshot?.five, at, colors.yellow, colors.red))
+        runs.push({ text: " " })
+        runs.push(quotaRun("W", snapshot, snapshot?.week, at, colors.magenta, colors.red))
       }
       return runs
     }

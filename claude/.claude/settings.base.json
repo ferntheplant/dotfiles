@@ -47,6 +47,13 @@
   "awaySummaryEnabled": false,
   "timeFormat": "24-hour",
   "skipDangerousModePermissionPrompt": true,
+  "permissions": {
+    "defaultMode": "auto"
+  },
+  "sandbox": {
+    "enabled": true,
+    "autoAllowBashIfSandboxed": true
+  },
   "attribution": {
     "commit": ""
   },
