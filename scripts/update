@@ -11,7 +11,7 @@
 #   - nanobrew formulas and casks that .Nanobrewfile, .Nanobrewfile.desktop, and
 #     .work/Nanobrewfile list. nanobrew moves a dependency by itself when a listed tool needs it.
 #   - mise tools (every tool in the mise config is one that you chose), and mise itself
-#   - Mitos, fx, and Kiri, which no package manager owns
+#   - Mitos, fx, agy, and Kiri, which no package manager owns
 #   - the git clones of the zsh plugins in ~/.zsh
 #   - the dotfiles repo itself (a fast-forward pull; it skips a repo with uncommitted changes)
 # Mac App Store apps are not updated here. Rex.app is not updated here either, because its
@@ -255,6 +255,23 @@ update_fx() {
 	fi
 }
 
+update_agy() {
+	have agy || { record skipped agy "agy is not installed"; return; }
+	section "agy"
+	local before after
+	before="$(agy --version 2>/dev/null)"
+	if $check; then
+		record skipped agy "no check mode: run update without --check ($before now)"
+		return
+	fi
+	if agy update </dev/null; then
+		after="$(agy --version 2>/dev/null)"
+		if [[ $before != "$after" ]]; then record changed agy "$before -> $after"; else record ok agy "$before is current"; fi
+	else
+		record failed agy "agy update failed"
+	fi
+}
+
 update_kiri() {
 	have kiri || { record skipped kiri "kiri is not installed"; return; }
 	section "kiri"
@@ -304,6 +321,7 @@ update_local() {
 	update_mise
 	update_mitos
 	update_fx
+	update_agy
 	update_kiri
 	update_plugins
 	# Rex.app restarts its server, which ends every session, so only a person starts that.

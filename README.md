@@ -7,8 +7,8 @@ The gitignored `.work/profile` file selects what a machine gets. A machine witho
 
 | Profile | Packages | Stow packages |
 | --- | --- | --- |
-| `desktop` | `.Nanobrewfile`, `.Nanobrewfile.desktop`, Kiri, Mitos, and fx | all of them |
-| `server` (a Mac server) | `.Nanobrewfile`, Kiri, Mitos, and fx | all except kanata, librewolf, paneru, and zed |
+| `desktop` | `.Nanobrewfile`, `.Nanobrewfile.desktop`, Kiri, Mitos, fx, and agy | all of them |
+| `server` (a Mac server) | `.Nanobrewfile`, Kiri, Mitos, fx, and agy | all except kanata, librewolf, paneru, and zed |
 | `infra` (a Linux server) | `.Nanobrewfile` without the casks and the macOS-only formulas | as `server`, and also not ghostty, antigravity, claude, fx, kvm-pilot, or opencode |
 | `work` (the Pillar laptop) | as `desktop` | all of them |
 
@@ -565,7 +565,7 @@ leaves out their dependencies:
   `.work/Nanobrewfile`, and nanobrew itself. nanobrew moves a dependency when a listed program needs it.
 - the mise tools, and mise itself. `minimum_release_age = "7d"` in the mise config makes both skip
   a release that is less than a week old.
-- Mitos, fx, and Kiri. Each has its own installer or update command.
+- Mitos, fx, agy, and Kiri. Each has its own installer or update command.
 - the zsh plugin clones in `~/.zsh`, and this repo (a fast-forward pull, skipped when the repo has
   uncommitted changes).
 
@@ -732,6 +732,7 @@ This list shows the command-line tools on the desktop Mac. The source column tel
 | zsh-syntax-highlighting | nanobrew core | `.zsh` (theme files) |
 | 1password-cli | nanobrew core | null |
 | claude-code | nanobrew core | `.claude` |
+| codex | nanobrew core | `.codex`; see [Codex CLI](#codex-cli) |
 | opencode-v2 (`anomalyco/tap`) | nanobrew core, macOS only | `.config/opencode`; see [Agents](#agents) |
 | docker | nanobrew desktop | null |
 | docker-buildx | nanobrew desktop | null |
@@ -764,6 +765,7 @@ This list shows the command-line tools on the desktop Mac. The source column tel
 | zig | mise | `.config/mise/config.toml` |
 | mise | manual | `.config/mise/config.toml` |
 | Mitos (`ms`) | manual | `.config/mitos`; see [Mitos](#mitos) |
+| Antigravity CLI (`agy`) | manual | `.gemini`; see [Antigravity settings](#antigravity-settings) |
 
 `typescript-language-server`, which Mitos starts, needs the `tsserver` module that
 TypeScript 7 does not ship. Its mise entry adds TypeScript 6 to the server's own `node_modules`.

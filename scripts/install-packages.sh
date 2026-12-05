@@ -50,6 +50,15 @@ install_fx() {
 	curl -fsSL https://fx.sh/setup.sh | bash
 }
 
+# Antigravity CLI (https://antigravity.google/docs/getting-started) installs ~/.local/bin/agy.
+# It updates itself, and `update` runs `agy update`.
+install_agy() {
+	if [[ -x "$HOME/.local/bin/agy" ]]; then
+		return 0
+	fi
+	curl -fsSL https://antigravity.google/cli/install.sh | bash
+}
+
 # Kiri is the Docker context on every Mac. Nanobrew does not expand its architecture-specific cask URL.
 install_kiri() {
 	if [[ ! -x /Applications/Kiri.app/Contents/MacOS/kiri && ! -x "$HOME/Applications/Kiri.app/Contents/MacOS/kiri" ]]; then
@@ -65,6 +74,7 @@ if [[ "$(uname -s)" != "Linux" ]]; then
 	install_kiri
 	install_mitos
 	install_fx
+	install_agy
 	exit 0
 fi
 
