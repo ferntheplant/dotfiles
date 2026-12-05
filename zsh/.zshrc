@@ -108,8 +108,12 @@ zsh-defer source "/opt/nanobrew/prefix/share/zsh-syntax-highlighting/zsh-syntax-
 # Highlight colors: Rosé Pine Moon at startup. `theme light` and `theme dark` switch them later.
 zsh-defer source "$HOME/.zsh/rose_pine_moon-zsh-syntax-highlighting.zsh"
 
-# Rex resume: run Claude Code again in a pane that Rex restored after its server stopped
+# Rex resume: run OpenCode again in a pane that Rex restored after its server stopped
 source "$HOME/.zsh/rex-resume.zsh"
 
 # Machine-only config (work env, aliases) from the gitignored ~/dotfiles/.work/
 for f in "$HOME"/dotfiles/.work/*.zsh(N); do source "$f"; done
+
+
+# Added by Antigravity CLI installer
+export PATH="$HOME/.local/bin:$PATH"
