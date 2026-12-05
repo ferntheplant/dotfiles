@@ -6,13 +6,15 @@ umask 077
 #   ~/.gemini/config/skills.json              (shared skills from ~/.claude/skills, excluding synced/)
 #   ~/.gemini/config/hooks.json               (SessionStart hook: Rex context, identity, extra instructions)
 #   ~/.gemini/config/mcp_config.json          (kvm-pilot MCP server on the machine that reaches the KVM)
-#   ~/.gemini/antigravity-cli/settings.json   (CLI TUI preferences and custom status line)
+#   ~/.gemini/antigravity-cli/settings.json    (CLI TUI preferences and custom status line)
+#   ~/.gemini/antigravity-cli/keybindings.json (CLI keybindings; agy rewrites this file on startup)
 # Keep auth, sessions, caches, and machine-local settings out of the stow package.
 
 DOTFILES="$HOME/dotfiles"
 CONFIG_DIR="$HOME/.gemini/config"
 CLI_DIR="$HOME/.gemini/antigravity-cli"
 CLI_BASE="$DOTFILES/antigravity/.gemini/antigravity-cli/settings.base.json"
+KEYBINDS_BASE="$DOTFILES/antigravity/.gemini/antigravity-cli/keybindings.base.json"
 
 read_json() {
   local file="$1"
@@ -118,3 +120,10 @@ cli_target="$CLI_DIR/settings.json"
 cli_cur=$(read_json "$cli_target")
 cli_merged=$(jq -n --argjson cur "$cli_cur" --slurpfile base "$CLI_BASE" '$cur * $base[0]')
 write_json "$cli_target" "$cli_merged"
+
+# --- CLI keybindings (~/.gemini/antigravity-cli/keybindings.json) ---
+# Antigravity writes a full regular file here on startup, so merge rather than symlink.
+kb_target="$CLI_DIR/keybindings.json"
+kb_cur=$(read_json "$kb_target")
+kb_merged=$(jq -n --argjson cur "$kb_cur" --slurpfile base "$KEYBINDS_BASE" '$cur * $base[0]')
+write_json "$kb_target" "$kb_merged"

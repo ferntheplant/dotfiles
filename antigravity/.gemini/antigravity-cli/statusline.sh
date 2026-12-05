@@ -70,6 +70,13 @@ fmt_duration() {
   fi
 }
 
+model_family=""
+model_lc=$(printf '%s' "$model" | tr '[:upper:]' '[:lower:]')
+case "$model_lc" in
+  *gemini*) model_family="gemini" ;;
+  *claude*|*gpt*|*opus*|*sonnet*|*haiku*) model_family="claude|gpt" ;;
+esac
+
 quota_labels=()
 quota_pcts=()
 quota_resets=()
@@ -78,9 +85,16 @@ while IFS=$'\t' read -r q_key q_frac q_secs; do
   [ -n "$q_key" ] || continue
   pct=$(awk -v f="$q_frac" 'BEGIN { printf "%.0f", f * 100 }')
   reset=""
-  [ -n "$q_secs" ] && reset=$(fmt_duration "$q_secs")
-  case "$q_key" in
-    *5h*|*session*|*hour*) label="S"; color="$YELLOW" ;;
+  if [ -n "$q_secs" ]; then
+    q_secs_int="${q_secs%.*}"
+    # Unused buckets report epoch 0 / <=0 reset_in_seconds at 100%; skip the bogus countdown
+    if [ "$q_secs_int" -gt 0 ] || [ "$pct" -lt 100 ]; then
+      reset=$(fmt_duration "$q_secs")
+    fi
+  fi
+  q_key_lc=$(printf '%s' "$q_key" | tr '[:upper:]' '[:lower:]')
+  case "$q_key_lc" in
+    *5h*|*five*hour*|*session*|*hour*) label="S"; color="$YELLOW" ;;
     *week*|*7d*) label="W"; color="$MAGENTA" ;;
     *day*|*24h*|*daily*) label="D"; color="$YELLOW" ;;
     *) label="$q_key"; color="$MAGENTA" ;;
@@ -90,10 +104,14 @@ while IFS=$'\t' read -r q_key q_frac q_secs; do
   quota_pcts+=("$pct")
   quota_resets+=("$reset")
   quota_colors+=("$color")
-done < <(jq -r '
+done < <(jq -r --arg fam "$model_family" '
   (.quota // {})
   | to_entries
   | map(select((.value.disabled // false) == false and .value.remaining_fraction != null))
+  | (if $fam != "" then
+       (map(select(.key | ascii_downcase | test($fam))) as $matched
+        | if ($matched | length) > 0 then $matched else . end)
+     else . end)
   | sort_by(.value.reset_in_seconds // 999999999, .key)
   | .[]
   | [.key, (.value.remaining_fraction | tostring), ((.value.reset_in_seconds // "") | tostring)]

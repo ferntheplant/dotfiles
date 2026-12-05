@@ -242,13 +242,11 @@ Antigravity, Claude Code, opencode, and fx have shared settings in this repo.
 
 ### Antigravity settings
 
-The `antigravity` stow package links the shared global rules, hooks, keybindings, and CLI status
-line:
+The `antigravity` stow package links the shared global rules, hooks, and CLI status line:
 
 - `~/.gemini/AGENTS.md`: inlines `constitution.md` and `writing.md` from `~/.claude/agent-instructions`.
 - `~/.gemini/config/hooks/session-start.sh`: runs on `SessionStart` to inject Rex terminal context,
   `$AGENT_INSTRUCTIONS_FILE` when set, and the agent identity (`<model>+agy@<host>`).
-- `~/.gemini/antigravity-cli/keybindings.json`: adds `Ctrl+-` (undo) and `Ctrl+.` (redo) to match opencode.
 - `~/.gemini/antigravity-cli/statusline.sh`: renders model, path and git branch, context usage, and
   quota left across the terminal width.
 
@@ -259,6 +257,8 @@ line:
 - `~/.gemini/config/mcp_config.json`: registers `kvm-pilot` on the machine that reaches the KVM.
 - `~/.gemini/antigravity-cli/settings.json`: merges `antigravity/.gemini/antigravity-cli/settings.base.json`
   (fullscreen alt-screen mode, no tips or feedback surveys, custom status line).
+- `~/.gemini/antigravity-cli/keybindings.json`: merges `antigravity/.gemini/antigravity-cli/keybindings.base.json`
+  (`Ctrl+-` undo and `Ctrl+.` redo to match opencode).
 
 Run `scripts/install.sh --config-only` or `scripts/antigravity-settings.sh` after a change to the
 base file. Base keys win, local keys stay, and a changed file gets a timestamped backup.
