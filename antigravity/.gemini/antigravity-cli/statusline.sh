@@ -1,6 +1,7 @@
 #!/bin/bash
-# Antigravity CLI status line: one line, with its items spread evenly across the terminal width.
-# Mirrors claude/.claude/statusline-command.sh:
+# Antigravity CLI status line: metrics spread evenly across row 1, plus a dim
+# "stopped at HH:MM" row when idle so you can tell when the last turn ended.
+# Mirrors claude/.claude/statusline-command.sh and opencode's status-footer:
 #   the model and its effort level
 #   the working directory and the git branch, as "<path> (<branch>)"
 #   the context window usage (% and tokens)
@@ -12,6 +13,7 @@ input=$(cat)
 export LC_ALL=en_US.UTF-8
 
 RESET=$'\033[0m'
+DIM=$'\033[2m'
 BLUE=$'\033[34m'
 GREEN=$'\033[32m'
 CYAN=$'\033[36m'
@@ -118,6 +120,31 @@ done < <(jq -r --arg fam "$model_family" '
   | @tsv
 ' <<<"$input" 2>/dev/null)
 
+# --- Last turn end timestamp (mtime of transcript_path while idle) ---
+fmt_epoch() {
+  local epoch="$1" fmt="$2"
+  if date -r "$epoch" "+$fmt" 2>/dev/null; then
+    return
+  fi
+  date -d "@$epoch" "+$fmt" 2>/dev/null || true
+}
+
+agent_state=$(field '.agent_state')
+transcript_path=$(field '.transcript_path')
+stopped_stamp=""
+if [ "$agent_state" = "idle" ] && [ -n "$transcript_path" ] && [ -f "$transcript_path" ]; then
+  stopped_epoch=$(stat -f %m "$transcript_path" 2>/dev/null || stat -c %Y "$transcript_path" 2>/dev/null || true)
+  if [[ "$stopped_epoch" =~ ^[0-9]+$ ]]; then
+    today=$(date '+%Y-%m-%d')
+    day=$(fmt_epoch "$stopped_epoch" '%Y-%m-%d')
+    if [ "$day" = "$today" ]; then
+      stopped_stamp=$(fmt_epoch "$stopped_epoch" '%H:%M')
+    elif [ -n "$day" ]; then
+      stopped_stamp=$(fmt_epoch "$stopped_epoch" '%Y-%m-%d %H:%M')
+    fi
+  fi
+fi
+
 # --- Layout ---
 # Level 0 is the full text. Level 1 shows only the context %, without the tokens. Level 2 also drops
 # the countdowns. Level 3 also drops the effort level. Level 4 also shortens each folder of the path
@@ -185,3 +212,6 @@ if [ "$gaps" -gt 0 ]; then
   done
 fi
 printf '%s\n' "$line"
+if [ -n "$stopped_stamp" ]; then
+  printf '%s\n' "${DIM}stopped at ${stopped_stamp}${RESET}"
+fi

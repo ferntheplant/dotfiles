@@ -248,7 +248,7 @@ The `antigravity` stow package links the shared global rules, hooks, and CLI sta
 - `~/.gemini/config/hooks/session-start.sh`: runs on `SessionStart` to inject Rex terminal context,
   `$AGENT_INSTRUCTIONS_FILE` when set, and the agent identity (`<model>+agy@<host>`).
 - `~/.gemini/antigravity-cli/statusline.sh`: renders model, path and git branch, context usage, and
-  quota left across the terminal width.
+  quota left across row 1, plus a dim `stopped at HH:MM` row while idle.
 
 `scripts/antigravity-settings.sh` merges the JSON files that Antigravity owns:
 
@@ -270,6 +270,8 @@ those defaults into `~/.codex/config.toml`, preserving project trust and other l
 The merge needs Python 3.11 or later.
 The model and high reasoning effort match fx, and Codex also recognizes project `CLAUDE.md`
 files when `AGENTS.md` is absent. Authentication and session data stay on each machine.
+The experimental custom status line shows context use and the remaining five-hour and weekly
+limits, with reset times. Restart Codex after the settings change.
 
 `scripts/link-agents.sh` links the shared skills into `~/.agents/skills` for Codex and generates
 `~/.codex/AGENTS.md` from the selected shared instruction source. Run the script again after
