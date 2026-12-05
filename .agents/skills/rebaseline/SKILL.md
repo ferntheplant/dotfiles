@@ -45,7 +45,7 @@ Baseline is `https://github.com/ferntheplant/baseline` at `main`, fetched as `re
 
    ```bash
    .agents/skills/rebaseline/find-base.sh refs/rebaseline/baseline . . \
-     ':(exclude)README.md' ':(exclude)ABSTRACT.md' ':(exclude)CONTEXT.md' \
+     ':(exclude)README.md' ':(exclude)ABSTRACT.md' ':(exclude)GLOSSARY.md' \
      ':(exclude)apps/example' ':(exclude)pnpm-lock.yaml'
    ```
 
@@ -63,7 +63,7 @@ Baseline is `https://github.com/ferntheplant/baseline` at `main`, fetched as `re
      "base": "<full sha>",
      // Paths this repo owns outright, so baseline's changes to them are never taken. Add a path once
      // the repo replaces or deletes it. pnpm-lock.yaml is regenerated after each merge instead.
-     "exclude": ["README.md", "ABSTRACT.md", "CONTEXT.md", "apps/example", "pnpm-lock.yaml"],
+     "exclude": ["README.md", "ABSTRACT.md", "GLOSSARY.md", "apps/example", "pnpm-lock.yaml"],
    }
    ```
 

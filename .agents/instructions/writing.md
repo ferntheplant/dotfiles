@@ -37,11 +37,11 @@ This exception applies to an explicit instruction only. Do not relax these rules
 
 ## Project vocabulary
 
-STE permits a project to define its own approved vocabulary of technical nouns and verbs. A `CONTEXT.md` or `GLOSSARY.md` file at a repository root is that vocabulary.
+STE permits a project to define its own approved vocabulary of technical nouns and verbs. A `GLOSSARY.md` file at a repository root is that vocabulary. A repository with more than one glossary has a `GLOSSARY-MAP.md` at its root. Follow the map to the glossary for the part of the repository that you write about.
 
-If the project has a `CONTEXT.md` or `GLOSSARY.md`, use its terms exactly as it defines them, in the part of speech it defines. Never substitute a synonym for a term it defines. Never use a word that its `_Avoid_` lines reject. Do not redefine its terms inline, because the glossary is the definition.
+If the project has a `GLOSSARY.md`, use its terms exactly as it defines them, in the part of speech it defines. Never substitute a synonym for a term it defines. Never use a word that its `_Avoid_` lines reject. Do not redefine its terms inline, because the glossary is the definition.
 
-If the project has no `CONTEXT.md` or `GLOSSARY.md`, do not invent one. Do not present any term as already established. The rules above apply without change: define a term at first use prefer the plainest word, and use one term for one concept.
+If the project has no `GLOSSARY.md`, do not invent one. Do not present any term as already established. The rules above apply without change: define a term at first use, prefer the plainest word, and use one term for one concept.
 
 ## Length is not terseness
 

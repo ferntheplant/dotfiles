@@ -18,11 +18,6 @@
       "ref": "main",
       "license": ".agents/licenses/mattpocock-skills.txt",
     },
-    "explain-diff-html": {
-      "repo": "https://github.com/malav2110/explain-diff-html",
-      "ref": "main",
-      "license": ".agents/licenses/explain-diff-html.txt",
-    },
     "agent-browser": {
       "repo": "https://github.com/vercel-labs/agent-browser",
       "ref": "main",
@@ -34,7 +29,7 @@
     "agent-browser": {
       "source": "agent-browser",
       "path": "skills/agent-browser",
-      "base": "4b0e9f01fa8d214d39bbfe5391257640634fb9a0",
+      "base": "75dc0cc047a46c2885b438db46a81c7160af1e18",
       // Local: the description says when to reach for it (checking a change in a browser) instead
       // of listing upstream's every use; the "Why agent-browser" sales pitch is cut.
       // Local: the install line runs the CLI from the checkout when the repo's `mise.toml`
@@ -43,24 +38,7 @@
     "codebase-design": {
       "source": "mattpocock",
       "path": "skills/engineering/codebase-design",
-      "base": "4ae2317ddb22b046e26455e4f9c9b3aaaf62212d",
-      // Local: names the project's vocabulary file `CONTEXT.md`, the name baseline's AGENTS.md and
-      // the global writing instructions use, where upstream renamed it `GLOSSARY.md`.
-    },
-    "explain-diff": {
-      "source": "explain-diff-html",
-      "path": "skills/explain-diff-html",
-      "base": "407d90d24843ca42e129fb5077591d19f7483f6f",
-      // Local: renamed `explain-diff` (the directory and `name`), and user-invoked
-      // (`disable-model-invocation: true`), since an explainer is asked for by hand.
-      // `agents/openai.yaml` is this copy's own, keeping it user-invoked in Codex too.
-      // Local: the PR fetch drops the old `refs/explain/pr-<n>` and fetches with `+`, and says STOP
-      // when the fetch fails. Upstream's fetch refused a force-pushed head and went on with the old.
-      // Local: `html-template.html` has a Content-Security-Policy that runs only its two scripts
-      // (by hash) and the pinned Mermaid file. SKILL.md and references/validation.md say to keep it
-      // and the scripts unchanged. An injected `</pre><script>` that escaping missed cannot run.
-      // Local: the header of `scripts/validate-output.js` names upstream's repo, where its source
-      // (`src/validate-output.ts`) and `npm run build` are. This copy has only the bundle.
+      "base": "72188b29f453b07d5759c56e303e1542cb1cea92",
     },
     "grilling": {
       "source": "mattpocock",
@@ -72,25 +50,19 @@
       "path": "skills/engineering/pr",
       "base": "49dd158d1076134a641b33efb035946536778336",
       // Local: Blast Radius is named in "a few words", the widest impact, not one word; evidence
-      // shows the exact test, with pseudocode only when no specific test applies; the vocabulary
-      // file is `CONTEXT.md`, the name baseline's AGENTS.md and the global writing instructions
-      // use, where upstream renamed it `GLOSSARY.md`.
-    },
-    "prototype": {
-      "source": "mattpocock",
-      "path": "skills/engineering/prototype",
-      "base": "49dd158d1076134a641b33efb035946536778336",
-      // Local: rewritten to state rules positively (the anti-pattern lists are gone, folded into
-      // the rules they negated).
-      // Local: a UI prototype is a `package.json` script run with the project's own runner
-      // (`vp run <name>` in a Vite+ repo such as baseline), so the skill works outside Vite+ too.
+      // shows the exact test, with pseudocode only when no specific test applies.
     },
     "research": {
       "source": "mattpocock",
       "path": "skills/engineering/research",
       "base": "4ae2317ddb22b046e26455e4f9c9b3aaaf62212d",
-      // Local: notes go to `RESEARCH-<topic>.md` at the repo root, a deliberate placeholder until
-      // someone folds them into the real docs, and the agent reports the path back.
+      // Local: notes go to `docs/research/<topic>.md`, and the agent reports the path back.
+      // Upstream looks for the repo's own convention; one fixed path keeps every repo the same.
+    },
+    "wait-what": {
+      "source": "mattpocock",
+      "path": "skills/productivity/wait-what",
+      "base": "72188b29f453b07d5759c56e303e1542cb1cea92",
     },
     "wizard": {
       "source": "mattpocock",
