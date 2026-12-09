@@ -218,7 +218,7 @@
       }
     ]
   },
-  "idleCompaction": "onReturn",
+  "idleCompaction": "beforeCacheExpires",
   "sidebarAutoSettleKeepPullRequests": true,
   "defaultTheme": "rose-pine",
   "defaultThemeSetAt": "2026-12-09T03:50:39.462Z",

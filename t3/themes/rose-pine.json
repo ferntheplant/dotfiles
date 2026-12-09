@@ -55,7 +55,7 @@
     "sidebarMutedForeground": "#908caa",
     "sidebarControlSurface": "#393552",
     "sidebarRowHover": "#393552",
-    "sidebarRowActive": "#44415a",
+    "sidebarRowActive": "#5a5180",
     "sidebarRowSelected": "#56526e",
     "sidebarBorder": "#44415a",
     "terminalBackground": "#232136",
@@ -119,7 +119,7 @@
       "sidebarMutedForeground": "#797593",
       "sidebarControlSurface": "#f2e9e1",
       "sidebarRowHover": "#f2e9e1",
-      "sidebarRowActive": "#dfdad9",
+      "sidebarRowActive": "#e2d7ea",
       "sidebarRowSelected": "#cecacd",
       "sidebarBorder": "#dfdad9",
       "terminalBackground": "#faf4ed",
@@ -129,5 +129,6 @@
       "terminalScrollbar": "#dfdad9",
       "terminalScrollbarHover": "#cecacd"
     }
-  }
+  },
+  "css": "/* The thread you have open: a stronger row color, and a bar in the accent color at its left edge. */\n[data-thread-item] [aria-current=\"page\"] {\n  box-shadow: inset 3px 0 0 var(--accent) !important;\n}\n"
 }
