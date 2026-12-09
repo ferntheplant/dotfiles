@@ -129,7 +129,7 @@ It installs agent-browser on the Linux server, but the installer does not config
    ```
 
 5. Install the apps and fonts that no package file installs:
-   - [MesloLGS NF](https://github.com/romkatv/powerlevel10k/blob/master/font.md) (Ghostty and Rex use it)
+   - [MesloLGS NF](https://github.com/romkatv/powerlevel10k/blob/master/font.md) (Ghostty, Rex, and Zed use it)
    - Rex from `Rex.dmg`
    - the other `download` apps in the [Apps](#apps) table
 6. Run the installer. Import the Rex settings. Sign in to the App Store before the `mas` command.
@@ -793,6 +793,7 @@ This list shows the apps on the desktop Mac. The source column tells you how to 
 | sill | nanobrew (`saffsanity/sill` tap) | `scripts/macos-defaults.sh` | yes |
 | spotify | nanobrew | null | |
 | syncthing-app | nanobrew | null | |
+| t3-code | nanobrew | null | |
 | tinycast | nanobrew | `dotfiles/tinycast` | yes |
 | vorssaint | nanobrew | `dotfiles/vorssaint/settings.plist` | yes |
 | Zed | nanobrew | `.config/zed` | |

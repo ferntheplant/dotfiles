@@ -108,7 +108,7 @@
   "proxy": "",
   "cursor_blink": false,
   "agent_buffer_font_size": 15.0,
-  "buffer_font_family": "Input Mono",
+  "buffer_font_family": "MesloLGS NF",
   "buffer_font_features": {
     "calt": false
   },
