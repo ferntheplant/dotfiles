@@ -13,10 +13,10 @@ The gitignored `.work/profile` file selects what a machine gets. A machine witho
 | `work` (the Pillar laptop) | as `desktop` | all of them |
 
 `infra` is for a Linux server that runs services.
-It gets no agent config: no Antigravity, Claude Code, opencode, or fx settings, no skills, and no MCP servers.
+It gets no agent config: no Antigravity, Claude Code, opencode, fx, or T3 Code settings, no skills, and no MCP servers.
 Agents run on the Mac server or a laptop and reach the Linux server through Rex.
 Linux supports only `infra`.
-`MACOS_ONLY` in `scripts/install-packages.sh` lists the formulas that Linux skips.
+`MACOS_ONLY` in `scripts/nanobrew-list.sh` lists the formulas that Linux skips.
 `DESKTOP_ONLY`, `AGENT_ONLY`, and `MACOS_ONLY` in `scripts/install.sh` select the stow packages.
 
 `work` is for the Pillar work laptop.
@@ -34,14 +34,30 @@ Use `scripts/install-packages.sh` to install packages without the dotfiles and s
 Neither script installs Mac App Store apps. See [Set up a new desktop Mac](#set-up-a-new-desktop-mac)
 for that step.
 
-`leave-brew` puts a new formula in `.Nanobrewfile` and a new cask in `.Nanobrewfile.desktop`.
-Move a line by hand if it belongs in the other file. `leave-brew` does not run on the server or
-infra profile. Add a formula with no Linux build to `MACOS_ONLY` in `scripts/install-packages.sh`.
+You edit the package lists by hand. No script writes them:
 
-`leave-machine` saves what a machine owns into this repo: the package lists (`leave-brew`) and the
-Handy and Rex settings (`scripts/handy-settings.sh export` and `scripts/rex-settings.sh export`).
-It changes files only, so review the diff and commit it yourself.
-`leave-machine --check` writes nothing and fails when one of those files is out of date.
+- `.Nanobrewfile`: core packages, for every profile
+- `.Nanobrewfile.desktop`: desktop packages and the `mas` lines, for the desktop and work profiles
+- `.work/Nanobrewfile` (gitignored): packages for this machine only, such as the Pillar apps
+
+The gitignored `.work/nanobrew-skip` names the packages that a machine does not install, one name on
+each line. A name can be a full name (`anomalyco/tap/opencode-v2`), a short name (`opencode-v2`), a
+Mac App Store app name, or an installer in `scripts/install-packages.sh` (`agy`, `fx`, `kiri`, or
+`mitos`). For example, the Pillar laptop skips `codex`, `opencode-v2`, and `agy`.
+`scripts/nanobrew-list.sh` prints the packages for this machine, and `install-packages.sh` installs
+that list. Add a formula with no Linux build to `MACOS_ONLY` in `scripts/nanobrew-list.sh`.
+
+`scripts/nanobrew-list.sh --check` compares the lists with the packages that nanobrew installed on
+this machine. It changes nothing. It reports a listed package that is not installed, an installed
+package that no list has, and an installed package that the skip file names. A formula that a
+listed package needs counts as installed, so a listed dependency such as `jq` is not reported. A
+leftover dependency whose parent is gone shows as unlisted: remove it with `nb remove`.
+
+`leave-machine` saves the Handy and Rex settings into this repo (`scripts/handy-settings.sh export`
+and `scripts/rex-settings.sh export`). Then it runs `scripts/nanobrew-list.sh --check`. It changes
+files only, so review the diff and commit it yourself.
+`leave-machine --check` writes nothing and fails when one of the settings files is out of date. A
+package difference does not stop a commit.
 The pre-commit hook in `.githooks/` runs that check, and `install.sh` points `core.hooksPath` at it.
 A stopped commit means: run `leave-machine`, stage the changes, and commit again. Use
 `git commit --no-verify` to skip the check once. The server and infra profiles skip the check.
@@ -236,6 +252,7 @@ Antigravity, Claude Code, opencode, and fx have shared settings in this repo.
 - **Settings:** each agent writes its own keys to its settings file, so the file is not a link.
   `scripts/antigravity-settings.sh`, `scripts/claude-settings.sh`, `scripts/codex-settings.sh`,
   `scripts/opencode-settings.sh`, and `scripts/fx-settings.sh` merge the base files into it.
+  `scripts/t3-settings.sh` does the same for the T3 Code server (see [T3 Code settings](#t3-code-settings)).
 
 ### Antigravity settings
 
@@ -352,6 +369,56 @@ The server part (`server.ts`) keeps the newest value of each window in the plugi
 values survive a server restart. The TUI part (`tui.ts`) reads them through the RPC in `rpc.ts`.
 openai and claude-agent quota update only on model responses. After a long pause, the values show
 `~` until the next reply.
+
+### T3 Code settings
+
+T3 Code has two parts: a server (an environment) and a client (the desktop app or a browser).
+Most settings belong to the server, in `~/.t3/userdata/settings.json`. Examples are the model
+favorites, the default model, the branch prefix, and the provider instances. A client that connects
+to a remote environment reads and writes the settings of that environment. For example, the desktop
+app on personal-macbook connects to lil-homie, which runs `t3 serve --tailscale-serve-port 1222`.
+Thus a change in the UI on personal-macbook goes into the file on lil-homie, not into the file on
+personal-macbook.
+
+`t3/settings.base.json` holds the shared server settings. `scripts/t3-settings.sh` keeps each
+environment equal to it, so the settings are the same for each client and each host:
+
+- `scripts/t3-settings.sh` (or `import`) publishes the themes in `t3/themes`, then merges the base
+  file into `settings.json`. Base keys win, and local keys stay. `install.sh` runs it on the desktop,
+  server, and work profiles. It skips a machine without `~/.t3`. The server watches the file and
+  reloads it, so a restart is not necessary.
+- `scripts/t3-settings.sh export` writes the live `settings.json` back to the base file. Run it on
+  the machine that runs the server you changed in the UI (lil-homie), not on the client. Then review
+  the diff and commit it. `leave-machine` does not run it, because the client machine has a different
+  copy of the file.
+
+Keys in the gitignored `.work/t3-settings.json` are machine-only. Import applies them over the base
+file, and export keeps them out of it. Use a `~` path in a path setting, such as
+`addProjectBaseDirectory`, so that the same value works on each Mac. Export also leaves out
+`projectSettingsOverrides`, `projectScriptOverrides`, and `projectSettingsFolded`. The project
+overrides use the project IDs of one environment, so they stay in that environment only.
+
+Import does not undo a change that you made in the UI and did not export yet. Import and export save
+the base file as they applied it in `~/.t3/userdata/settings.dotfiles-synced.json`. A key whose live
+value differs from that copy and from the base file changed after the last sync. Import keeps the
+live value of that key and names it. Run export to keep the change in the base file, or delete the
+key from `settings.json` to take the base value.
+
+`t3/themes/rose-pine.json` is a Rosé Pine theme: Moon is the dark palette, and Dawn is the light
+variant, so T3 follows the light or dark appearance of each client. Import copies each theme into
+`~/.t3/userdata/themes`, and `defaultTheme` in the base file selects it. The file name is the theme
+ID. A theme file holds only colors: `name`, `appearance`, `colors` (one color for each role), and
+`variants.light`.
+
+The server writes `settings.json` atomically and stores only the keys that differ from the
+defaults, so the file is not a link. T3 keeps secrets in its own secret store, not in this file.
+`keybindings.json` holds only the default bindings, so the repo does not keep it. Client-only
+settings, such as the appearance and speech settings, stay in the browser storage of each client.
+`t3 theme set` changes the theme of the web app that the server serves, and of the desktop app on
+the same machine. A desktop app shows only the published themes of its own local environment. The
+personal-macbook app runs no local backend and connects to lil-homie only, so it does not see the
+themes that lil-homie publishes. Import `t3/themes/rose-pine.json` once in that app's appearance
+settings. The app keeps an imported theme in its own storage.
 
 ### Shared instruction and skill discovery
 
@@ -535,9 +602,10 @@ because the restart ends a Rex pane on the host itself.
 
 ## Leave a machine
 
-Export the settings that no script saves, then commit. `leave-machine` rewrites the package
-lists and exports the Handy and Rex settings. It changes files only: it does not commit or push.
-`leave-machine --check` and the pre-commit hook fail when one of those files is out of date.
+Export the settings that no script saves, then commit. `leave-machine` exports the Handy and Rex
+settings, and reports the packages that differ from the lists. Edit the lists by hand for a reported
+package. It changes files only: it does not commit or push.
+`leave-machine --check` and the pre-commit hook fail when one of the settings files is out of date.
 
 ```bash
 cd ~/dotfiles
@@ -552,8 +620,6 @@ jq 'del(.favicons, .favDomains, .favHashes)' ~/Downloads/sidebery-data-*.json > 
 leave-machine
 git diff   # review, then commit
 ```
-
-TODO: find way to keep `.Nanobrewfile` and `.Nanobrewfile.desktop` clean (nb leaves drops packages that are also dependencies, such as jq)
 
 ## Update programs
 
@@ -793,7 +859,7 @@ This list shows the apps on the desktop Mac. The source column tells you how to 
 | sill | nanobrew (`saffsanity/sill` tap) | `scripts/macos-defaults.sh` | yes |
 | spotify | nanobrew | null | |
 | syncthing-app | nanobrew | null | |
-| t3-code | nanobrew | null | |
+| t3-code | nanobrew | `dotfiles/t3` via `scripts/t3-settings.sh` | |
 | tinycast | nanobrew | `dotfiles/tinycast` | yes |
 | vorssaint | nanobrew | `dotfiles/vorssaint/settings.plist` | yes |
 | Zed | nanobrew | `.config/zed` | |

@@ -1,56 +1,11 @@
-# Rewrite the package lists from this machine's nanobrew leaf formulas and casks:
-#   .Nanobrewfile          core packages, installed on every machine (the server too)
-#   .Nanobrewfile.desktop  desktop extras and the mas lines (nanobrew does not install App
-#                          Store apps; the mas CLI does)
-# A package stays in the file that lists it. A new formula goes to the core list and a new
-# cask to the desktop list; move it by hand if that guess is wrong. nb drops tap prefixes,
-# so a name already in a file keeps its full tap name. Packages in the gitignored
-# .work/Nanobrewfile are machine-only and stay out of both files.
-leave-brew() {
-    if [[ "$(cat .work/profile 2>/dev/null)" == (server|infra) ]]; then
-        echo "❌ leave-brew rewrites the shared package lists; do not run it on the server or infra profile"
-        return 1
-    fi
-    local work=.work/Nanobrewfile
-    [[ -f $work ]] || work=/dev/null
-    # Each output line is: list, kind, short name, Nanobrewfile line (tab-separated)
-    local lines
-    lines=$({
-        nb leaves | awk '{print "brew " $1}'
-        nb bundle dump | awk -F'"' '/^cask /{print "cask " $2}'
-    } | awk -F'"' '
-        FILENAME != "-" && /^(brew|cask) "/ {
-            kind = substr($1, 1, 4); short = $2; sub(/.*\//, "", short)
-            if (FILENAME == work) { skip[kind " " short] = 1; next }
-            full[kind " " short] = $2
-            if (FILENAME == desktop) on_desktop[kind " " short] = 1
-            next
-        }
-        FILENAME == "-" && !($0 in skip) {
-            split($0, k, " ")
-            list = (($0 in on_desktop) || (!($0 in full) && k[1] == "cask")) ? "desktop" : "core"
-            printf "%s\t%s\t%s\t%s \"%s\"\n", list, k[1], k[2], k[1], (($0 in full) ? full[$0] : k[2])
-        }' work="$work" desktop=.Nanobrewfile.desktop .Nanobrewfile .Nanobrewfile.desktop "$work" -) || return 1
-    {
-        echo "# Nanobrew: core packages for every machine"
-        print -r -- "$lines" | awk -F'\t' '$1 == "core"' | sort -t$'\t' -k2,2 -k3,3 | cut -f4
-    } > .Nanobrewfile.tmp
-    {
-        echo "# Nanobrew: desktop packages, installed after .Nanobrewfile"
-        print -r -- "$lines" | awk -F'\t' '$1 == "desktop"' | sort -t$'\t' -k2,2 -k3,3 | cut -f4
-        grep -h '^mas ' .Nanobrewfile .Nanobrewfile.desktop
-    } > .Nanobrewfile.desktop.tmp
-    mv .Nanobrewfile.tmp .Nanobrewfile
-    mv .Nanobrewfile.desktop.tmp .Nanobrewfile.desktop
-}
-
-# Save everything that this machine owns into ~/dotfiles, so a commit can include it:
-#   - the package lists (leave-brew)
-#   - the Handy and Rex app settings (scripts/handy-settings.sh and scripts/rex-settings.sh)
-# It changes files only. It does not commit or push.
+# Save the Handy and Rex app settings of this machine into ~/dotfiles, so a commit can include
+# them (scripts/handy-settings.sh and scripts/rex-settings.sh). Then compare the package lists with
+# the packages that nanobrew installed here (scripts/nanobrew-list.sh --check). You edit the package
+# lists by hand, so this only reports a difference. It changes files only. It does not commit or push.
 #
-#   leave-machine           write the files
-#   leave-machine --check   write nothing; fail when a file is out of date (the pre-commit hook runs this)
+#   leave-machine           write the settings files, and report package differences
+#   leave-machine --check   write nothing; fail when a settings file is out of date (the pre-commit
+#                           hook runs this). Package differences do not stop a commit.
 #
 # The server and infra profiles own no shared files, so both forms do nothing there.
 leave-machine() {
@@ -77,16 +32,7 @@ leave-machine() {
         # Run each export into a scratch copy, then compare it with the file in the repo.
         local tmp stale=()
         tmp=$(mktemp -d) || return 1
-        mkdir -p "$tmp/pkg/.work" "$tmp/handy" "$tmp/rex"
-        cp "$dotfiles"/.Nanobrewfile "$dotfiles"/.Nanobrewfile.desktop "$tmp/pkg/"
-        local f
-        for f in profile Nanobrewfile; do
-            [[ -f "$dotfiles/.work/$f" ]] && cp "$dotfiles/.work/$f" "$tmp/pkg/.work/"
-        done
-        (cd "$tmp/pkg" && leave-brew) >/dev/null 2>&1 || { echo "leave-machine --check: leave-brew failed" >&2; rm -rf "$tmp"; return 1; }
-        for f in .Nanobrewfile .Nanobrewfile.desktop; do
-            cmp -s "$dotfiles/$f" "$tmp/pkg/$f" || stale+=("$f")
-        done
+        mkdir -p "$tmp/handy" "$tmp/rex"
         if $has_handy; then
             HANDY_SETTINGS_FILE="$tmp/handy/settings.json" "$dotfiles/scripts/handy-settings.sh" export >/dev/null 2>&1
             cmp -s "$dotfiles/handy/settings.json" "$tmp/handy/settings.json" || stale+=("handy/settings.json")
@@ -104,14 +50,14 @@ leave-machine() {
         return 1
     fi
 
-    echo "🚀 Leaving machine - capturing the package lists and app settings..."
+    echo "🚀 Leaving machine - capturing the app settings..."
     cd "$dotfiles" || {
         echo "❌ Error: Not in dotfiles directory"
         return 1
     }
-    leave-brew || return 1
-    echo "🔍 Nanobrewfile captured"
     $has_handy && scripts/handy-settings.sh export
     $has_rex && scripts/rex-settings.sh export
+    echo "🔍 Package lists (edit them by hand):"
+    scripts/nanobrew-list.sh --check
     echo "✅ Done. Review with git diff, then commit."
 }

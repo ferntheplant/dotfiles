@@ -2,29 +2,32 @@
 set -euo pipefail
 
 # Install the nanobrew packages that this machine's profile selects. Safe to run again.
-#   desktop  .Nanobrewfile, .Nanobrewfile.desktop, and Kiri (macOS only)
-#   server   .Nanobrewfile only (a Mac server)
+# scripts/nanobrew-list.sh prints the packages for this machine:
+#   desktop  .Nanobrewfile, .Nanobrewfile.desktop, and .work/Nanobrewfile
+#   server   .Nanobrewfile and .work/Nanobrewfile (a Mac server)
 #   infra    .Nanobrewfile without casks and macOS-only formulas (a Linux server)
 #   work     as desktop (the Pillar laptop, macOS)
+# A name in the gitignored .work/nanobrew-skip is not installed. That also applies to the
+# installers below: agy, fx, kiri, and mitos.
 #
 # Every profile also gets Mitos, the editor, from its own installer (nanobrew does not package it).
+# The Macs also get Kiri, fx, and agy from their installers.
 #
-# On Linux, the casks and the formulas in MACOS_ONLY are left out. The README tells how a Linux
-# server gets the casks' tools.
+# On Linux, the casks and the formulas in MACOS_ONLY (in nanobrew-list.sh) are left out. The
+# README tells how a Linux server gets the casks' tools.
 
 fixed_location="$HOME/dotfiles"
 profile="$(cat "$fixed_location/.work/profile" 2>/dev/null || echo desktop)"
 
-# Formulas to skip on Linux:
-#   mddog        mise installs the Linux release from GitHub
-#   mole         has no Linux build
-#   opencode-v2  an agent, and the infra profile gets no agents
-#   stow         the bottle does not find its Perl modules after relocation; apt installs stow
-MACOS_ONLY=("mddog" "mole" "opencode-v2" "stow")
-# Linux-only dependencies of .Nanobrewfile formulas. Nanobrew installs the dependencies that
-# Homebrew lists for macOS only, so it skips these:
-#   alsa-lib, libxcb  ffmpeg
-LINUX_DEPS=("alsa-lib" "libxcb")
+list="$fixed_location/scripts/nanobrew-list.sh"
+# Run an installer unless .work/nanobrew-skip names it.
+unless_skipped() {
+	if "$list" --skips "$1"; then
+		echo "⏭️  $1 skipped: .work/nanobrew-skip names it"
+	else
+		"$2"
+	fi
+}
 
 bundle="$(mktemp)"
 trap 'rm -f "$bundle"' EXIT
@@ -67,14 +70,12 @@ install_kiri() {
 }
 
 if [[ "$(uname -s)" != "Linux" ]]; then
-	nb bundle install "$fixed_location/.Nanobrewfile"
-	if [[ "$profile" = "desktop" || "$profile" = "work" ]]; then
-		nb bundle install "$fixed_location/.Nanobrewfile.desktop"
-	fi
-	install_kiri
-	install_mitos
-	install_fx
-	install_agy
+	"$list" > "$bundle"
+	nb bundle install "$bundle"
+	unless_skipped kiri install_kiri
+	unless_skipped mitos install_mitos
+	unless_skipped fx install_fx
+	unless_skipped agy install_agy
 	exit 0
 fi
 
@@ -83,15 +84,6 @@ if [[ "$profile" != "infra" ]]; then
 	exit 1
 fi
 
-# Keep the brew lines only, and drop each formula in MACOS_ONLY (with or without a tap prefix)
-awk -F'"' -v skip="${MACOS_ONLY[*]}" '
-	BEGIN { n = split(skip, s, " "); for (i = 1; i <= n; i++) macos[s[i]] = 1 }
-	/^brew "/ { short = $2; sub(/.*\//, "", short); if (!(short in macos)) print }
-' "$fixed_location/.Nanobrewfile" > "$bundle"
-
-for dep in "${LINUX_DEPS[@]}"; do
-	echo "brew \"$dep\"" >> "$bundle"
-done
-
+"$list" > "$bundle"
 nb bundle install "$bundle"
-install_mitos
+unless_skipped mitos install_mitos

@@ -8,7 +8,7 @@ set -euo pipefail
 # The profile in the gitignored ~/dotfiles/.work/profile selects the packages:
 #   desktop (default)  every package
 #   server             no packages for desktop-only apps (a Mac server)
-#   infra              as server, and no agent config: no Antigravity, Claude Code, Codex, opencode, fx, or skills
+#   infra              as server, and no agent config: no Antigravity, Claude Code, Codex, opencode, fx, T3 Code, or skills
 #                      (a Linux server that runs services; agents reach it through Rex)
 #   work               as desktop (the Pillar laptop)
 # On Linux, the packages in MACOS_ONLY are skipped too. A package that the profile skips is
@@ -32,7 +32,7 @@ desktop=false
 [[ "$profile" = "desktop" || "$profile" = "work" ]] && desktop=true
 
 # Directories that are not stow packages
-IGNORE_LIST=("handy" "node_modules" "themes" "tinycast" "vorssaint")
+IGNORE_LIST=("handy" "node_modules" "t3" "themes" "tinycast" "vorssaint")
 # Packages for apps that the server and infra profiles do not install
 DESKTOP_ONLY=("kanata" "librewolf" "paneru" "zed")
 # Packages for agents, which the infra profile does not install
@@ -91,7 +91,7 @@ done
 	fi
 done
 
-# The pre-commit hook checks that `leave-machine` has saved the package lists and app settings
+# The pre-commit hook checks that `leave-machine` has saved the app settings
 git -C "$fixed_location" config core.hooksPath .githooks
 
 # fzf-tab is not packaged; .zshrc sources it from ~/.zsh
@@ -113,6 +113,7 @@ if [[ "$profile" != "infra" ]]; then
 	"$fixed_location/scripts/codex-settings.sh"
 	"$fixed_location/scripts/opencode-settings.sh"
 	"$fixed_location/scripts/fx-settings.sh"
+	"$fixed_location/scripts/t3-settings.sh"
 fi
 
 # Remove only the exact legacy Pi override generated here, on every profile. Preserve user edits
