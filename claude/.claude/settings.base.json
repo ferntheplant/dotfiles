@@ -1,6 +1,9 @@
 {
   "model": "opus",
   "effortLevel": "high",
+  "env": {
+    "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1"
+  },
   "modelSettings": {
     "claude-opus-5-5": {
       "effortLevel": "high",

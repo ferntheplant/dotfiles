@@ -12,6 +12,7 @@ unset _zcompdump_mtime
 
 export EDITOR="ms"
 export STARSHIP_CONFIG="$HOME/.config/starship/starship.toml"
+export CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1
 
 [[ ":$PATH:" != *":/opt/nanobrew/prefix/bin:"* ]] && path+=("/opt/nanobrew/prefix/bin")
 [[ ":$PATH:" != *":/opt/homebrew/bin:"* ]] && path+=("/opt/homebrew/bin")

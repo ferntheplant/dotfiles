@@ -12,6 +12,12 @@ disabled = true
 success_symbol = '[➜](bold green)' # The 'success_symbol' segment is being set to '➜' with the color 'bold green'
 error_symbol = '[➜](bold red)'
 
+[custom.github_pr]
+command = "bkt --ttl=10m --scope=\"$(git rev-parse --show-toplevel):$(git branch --show-current)\" -- gh pr view --json number --jq '\"#\" + (.number | tostring)' 2>/dev/null"
+when = "git rev-parse --is-inside-work-tree 2>/dev/null"
+format = '(\[[$output](yellow)\])'
+ignore_timeout = true
+
 [aws]
 format = '\[[$symbol($profile)(\($region\))(\[$duration\])]($style)\]'
 symbol = " "
@@ -99,6 +105,7 @@ modified = '!${count}'
 
 [golang]
 format = '\[[$symbol]($style)\]'
+symbol = "🐹"
 
 [gradle]
 format = '\[[$symbol]($style)\]'
