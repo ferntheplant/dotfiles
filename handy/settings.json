@@ -50,6 +50,7 @@
   "long_form_chunking": true,
   "model_unload_timeout": "min5",
   "mute_while_recording": false,
+  "ort_accelerator": "auto",
   "overlay_position": "bottom",
   "overlay_style": "live",
   "paste_delay_after_ms": 60,
