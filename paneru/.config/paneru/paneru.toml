@@ -29,7 +29,7 @@ window_focus_west = "ctrl + alt + shift - h"
 window_focus_south = "ctrl + alt + shift - j"
 window_focus_north = "ctrl + alt + shift - k"
 window_focus_east = "ctrl + alt + shift - l"
-window_focus_managed = "ctrl + alt + shift - tab"   # the window focused before
+mouse_nextdisplay = "ctrl + alt + shift - tab"      # focus the other display; does nothing with one display
 
 # Move the focused window in the row.
 window_swap_west = "ctrl + alt + shift + cmd - h"
@@ -37,9 +37,8 @@ window_swap_south = "ctrl + alt + shift + cmd - j"
 window_swap_north = "ctrl + alt + shift + cmd - k"
 window_swap_east = "ctrl + alt + shift + cmd - l"
 
-# Jump to column N of the row. The number row and the q-to-o row (the old
-# AeroSpace workspace keys) both work. 0 and p jump to the last column.
-# Virtual workspaces (more rows) have no bindings: only one row is in use.
+# Jump to column N of the row. The number row and the q-to-o row both work.
+# Virtual workspaces have no bindings: one row is in use on each display.
 window_focus_1 = ["ctrl + alt + shift - 1", "ctrl + alt + shift - q"]
 window_focus_2 = ["ctrl + alt + shift - 2", "ctrl + alt + shift - w"]
 window_focus_3 = ["ctrl + alt + shift - 3", "ctrl + alt + shift - e"]
@@ -63,6 +62,17 @@ window_manage = "ctrl + alt + shift - f"            # toggle floating
 window_stack = "ctrl + alt + shift - s"
 window_unstack = "ctrl + alt + shift + cmd - s"
 window_nextdisplay = "ctrl + alt + shift + cmd - tab"
+
+# New Slack and Beeper windows start at half the width of their display.
+[windows.slack]
+title = ".*"
+bundle_id = "com.tinyspeck.slackmacgap"
+width = 0.5
+
+[windows.beeper]
+title = ".*"
+bundle_id = "com.automattic.beeper.desktop"
+width = 0.5
 
 # Float these apps.
 [windows.system_settings]
