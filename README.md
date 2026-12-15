@@ -9,20 +9,17 @@ The gitignored `.work/profile` file selects what a machine gets. A machine witho
 | --- | --- | --- |
 | `desktop` | `.Nanobrewfile`, `.Nanobrewfile.desktop`, Kiri, Mitos, fx, and agy | all of them |
 | `server` (a Mac server) | `.Nanobrewfile`, Kiri, Mitos, fx, and agy | all except kanata, librewolf, paneru, and zed |
-| `infra` (a Linux server) | `.Nanobrewfile` without the casks and the macOS-only formulas | as `server`, and also not ghostty, antigravity, claude, fx, kvm-pilot, or opencode |
+| `infra` (a Linux server) | `.Nanobrewfile` without the casks and the macOS-only formulas | as `server`, with the agent packages, ghostty, and kvm-pilot skipped |
 | `work` (the Pillar laptop) | as `desktop` | all of them |
 
 `infra` is for a Linux server that runs services.
-It gets no agent config: no Antigravity, Claude Code, opencode, fx, or T3 Code settings, no skills, and no MCP servers.
+Agent settings, skills, and MCP servers belong on the machines that run the agents.
 Agents run on the Mac server or a laptop and reach the Linux server through Rex.
 Linux supports only `infra`.
 `MACOS_ONLY` in `scripts/nanobrew-list.sh` lists the formulas that Linux skips.
 `DESKTOP_ONLY`, `AGENT_ONLY`, and `MACOS_ONLY` in `scripts/install.sh` select the stow packages.
 
 `work` is for the Pillar work laptop.
-Claude Code keeps its own commit trailer there, without the shared agent identity.
-The Pillar repo's own agent sync (`.scratch/agents/sync --laptop`) adds its skills, MCP server, and traces on top.
-The Pillar link wins when a skill name is in both repos, and `scripts/link-agents.sh` skips it.
 `install.sh` unstows each package that the profile skips, so a machine that changes its profile loses those links.
 It does not uninstall a tool.
 
@@ -41,9 +38,9 @@ You edit the package lists by hand. No script writes them:
 - `.work/Nanobrewfile` (gitignored): packages for this machine only, such as the Pillar apps
 
 The gitignored `.work/nanobrew-skip` names the packages that a machine does not install, one name on
-each line. A name can be a full name (`anomalyco/tap/opencode-v2`), a short name (`opencode-v2`), a
+each line. A name can be a full name (`qu8n/tap/mddog`), a short name (`mddog`), a
 Mac App Store app name, or an installer in `scripts/install-packages.sh` (`agy`, `fx`, `kiri`, or
-`mitos`). For example, the Pillar laptop skips `codex`, `opencode-v2`, and `agy`.
+`mitos`).
 `scripts/nanobrew-list.sh` prints the packages for this machine, and `install-packages.sh` installs
 that list. Add a formula with no Linux build to `MACOS_ONLY` in `scripts/nanobrew-list.sh`.
 
@@ -223,152 +220,88 @@ fj repo units prs --help   # merge styles and other pull request settings
 
 ## Agents
 
-Antigravity, Claude Code, opencode, and fx have shared settings in this repo.
+The coding agents are Claude Code (`claude`), Codex, and Antigravity CLI (`agy`).
+The shared settings disable tips and feedback prompts.
+The global customizations provide Rex context, an agent identity for commits, and telemetry on
+machines with the trace helpers installed. The shared settings also set the default model,
+effort, and fast mode. Set prompts, skills, keybindings, and MCP servers in each project where
+supported. The installer backs up existing global customizations before moving or replacing them.
+The gitignored `.work/global-skills` file names the global skills that one machine keeps, one
+name on each line. The installer moves every other global skill except Rex's.
 
-- **Instructions:** two files in `.agents/instructions/`. `constitution.md` is the
-  [Clanker Constitution](https://github.com/kenn-io/constitution), and `writing.md` is the
-  [ASD-STE100 writing rules](https://gist.github.com/toppa/bf7ff49d6fc44fd4fc3337248f8f2a7e). Both
-  are copies with local edits, recorded in `.agents/vendored-files.jsonc`. Another repo maintains
-  them, merges upstream's changes, and publishes them here, so an edit here is lost at the next
-  publish. `claude/.claude/CLAUDE.md` imports both through `~/.claude/agent-instructions`, a link
-  that `scripts/link-agents.sh` makes. `antigravity/.gemini/AGENTS.md` inlines the same two files.
-  opencode loads the same folder (see
-  [Shared instruction and skill discovery](#shared-instruction-and-skill-discovery)).
-- **Skills:** `.agents/skills/`. `scripts/link-agents.sh` links each skill into `~/.claude/skills/`
-  for Claude Code, opencode, and Antigravity. The skills are copies, published here the same way as
-  the instructions and recorded in `.agents/vendored-skills.jsonc`. Claude Code also syncs the
-  claude.ai account skills (xlsx, pptx, and others) into `~/.claude/skills/synced/`. None of the
-  harnesses shows them to the model (see [opencode plugins](#opencode-plugins) and
-  [Antigravity settings](#antigravity-settings)).
-- **Local sources:** the gitignored `.work/agent-sources` file changes the material on one machine.
-  It adds skill folders before `.agents/skills/`, and it can replace the instructions folder. Use
-  it to try a change before it is published here, or to add the skills that another checkout owns.
-  The comment at the top of `scripts/link-agents.sh` gives the format. To go back to the published
-  copies, remove the file and run the script again.
-- **Global skill opt-out:** Create the empty file `~/dotfiles/.work/no-global-skills`. Run
-  `scripts/link-agents.sh` to remove the global skill links that dotfiles still owns. The script
-  keeps the instructions link, project skills, and links from other tools. Remove the file to
-  enable global skill links again. Run `scripts/link-agents.sh` after the change.
-- **Settings:** each agent writes its own keys to its settings file, so the file is not a link.
-  `scripts/antigravity-settings.sh`, `scripts/claude-settings.sh`, `scripts/codex-settings.sh`,
-  `scripts/opencode-settings.sh`, and `scripts/fx-settings.sh` merge the base files into it.
-  `scripts/t3-settings.sh` does the same for the T3 Code server (see [T3 Code settings](#t3-code-settings)).
+### Maintain the three harnesses
 
-### Antigravity settings
+Edit the tracked settings and apply them together with [setup-agents.sh](scripts/setup-agents.sh).
+It links the three packages, merges their writable settings, and installs Rex. The full dotfiles
+installer calls the same script. Keep project-specific overrides in the project that needs them.
 
-The `antigravity` stow package links the shared global rules, hooks, and CLI status line:
+| Change | Files to review |
+| --- | --- |
+| Claude Code defaults | [Claude settings](claude/.claude/settings.base.json) |
+| Codex defaults and Git exceptions | [Codex config](codex/.codex/config.base.toml), [Git rules](codex/.codex/rules/dotfiles-git.rules) |
+| Antigravity defaults and compaction | [Antigravity settings](antigravity/.gemini/antigravity-cli/settings.base.json), [zsh environment](zsh/.zshrc) |
+| Hook events and commands | [setup-agents.sh](scripts/setup-agents.sh), [Claude and Codex hook definitions](scripts/agent-hooks.jq) |
+| Footer layout, quota, and turn timing | [Status line](scripts/agent_statusline.py), [turn timing](scripts/agent_turns.py) |
 
-- `~/.gemini/AGENTS.md`: inlines `constitution.md` and `writing.md` from `~/.claude/agent-instructions`.
-- `~/.gemini/config/hooks/session-start.sh`: runs on `SessionStart` to inject Rex terminal context,
-  `$AGENT_INSTRUCTIONS_FILE` when set, and the agent identity (`<model>+agy@<host>`).
-- `~/.gemini/antigravity-cli/statusline.sh`: renders model, path and git branch, context usage, and
-  quota left across row 1, plus a dim `stopped at HH:MM` row while idle.
+When changing a preference shared by all three, review each harness's setting and how it applies.
+For example, a compaction threshold change belongs in both Claude and Codex configs and in the
+Antigravity environment variable. A footer layout change belongs in the shared renderer.
 
-`scripts/antigravity-settings.sh` merges the JSON files that Antigravity owns:
+1. For a version update, run `scripts/update --local --check`, then `scripts/update --local` from
+   the checkout. The update script upgrades Claude Code and Codex through Nanobrew and uses
+   `agy update` for Antigravity. The check skips Antigravity's updater.
+2. Run `scripts/setup-agents.sh` on each machine that runs the harnesses. Start new sessions in
+   Rex, including a fresh zsh for `agy` so its compaction setting reaches the CLI.
+3. Check the installed versions with `claude --version`, `codex --version`, and `agy --version`.
+   Run `rex skill status` for the Claude and Codex integration. In Codex, review new or changed
+   hooks in `/hooks` and check the selected footer provider in `/statusline`.
+4. Run a short turn in each harness. Check the footer's order and spacing, the end-of-turn row,
+   and the expected sandbox mode. In `agy`, check that a completed text response shows wait and
+   throughput when timing is available. If an upgrade leaves just the end time, check the local
+   conversation database format against the reader in `scripts/agent_turns.py`.
 
-- `~/.gemini/config/skills.json`: loads `~/.claude/skills` and excludes `synced`.
-- `~/.gemini/config/hooks.json`: registers the `dotfiles-session-start` hook.
-- `~/.gemini/antigravity-cli/settings.json`: merges `antigravity/.gemini/antigravity-cli/settings.base.json`
-  (sandboxed auto mode without prompts, fullscreen alt-screen mode, no tips or surveys, custom status line).
-- `~/.gemini/antigravity-cli/keybindings.json`: merges `antigravity/.gemini/antigravity-cli/keybindings.base.json`
-  (`Ctrl+-` undo and `Ctrl+.` redo to match opencode).
+### Harness defaults
 
-Run `scripts/install.sh --config-only` or `scripts/antigravity-settings.sh` after a change to the
-base file. Base keys win, local keys stay, and a changed file gets a timestamped backup.
+- **Claude Code** uses Auto mode and auto-approves sandboxed Bash commands. The installer keeps
+  each key that the base file does not set, so a machine-only rule, such as an Auto allow rule,
+  stays in the live settings file.
+- **Codex** uses workspace write access and allows network access inside the sandbox.
+  `codex/.codex/rules/dotfiles-git.rules` preapproves the listed Git commands outside the sandbox.
+  Review and trust new or changed hooks from `/hooks`.
+- **Antigravity** uses Auto mode with its terminal sandbox enabled. The Git command rules allow
+  the listed commands outside the sandbox when requested on supported accounts. Business and
+  enterprise accounts use `unsandboxed(...)` rules for that grant.
 
-### Codex CLI
+Rex installs the Claude skill in `~/.claude/skills/rex` and the shared skill in
+`~/.agents/skills/rex`, where Codex and Antigravity discover it. Antigravity's SessionStart
+hook reads Rex context and sets the agent identity. Claude and Codex also use SessionStart
+to set the identity.
 
-The `codex` package supplies shared defaults, hooks, and the custom status line for the CLI.
-`scripts/codex-settings.sh` merges `codex/.codex/config.base.toml` into `~/.codex/config.toml`
-(preserving project trust and local settings) and merges the managed `SessionStart` hooks into
-`~/.codex/hooks.json` (Rex context and `codex/.codex/hooks/agent-identity.sh`). The merge needs
-Python 3.11 or later. Codex runs with `sandbox_mode = "workspace-write"` and
-`approval_policy = "never"`, and recognizes project `CLAUDE.md` files when `AGENTS.md` is absent.
-The custom status line (`codex/.codex/statusline.py`) matches Claude Code's colors and layout, and
-adds a dim `stopped at HH:MM` row while idle. Restart Codex after a settings or status line change.
+The agent settings target auto-compaction at 490,000 tokens. Antigravity reads its limit from
+`AGY_CLI_AUTO_COMPACT_OVERRIDE` in the zsh configuration. Claude also compacts eligible idle
+sessions while its one-hour prompt cache is warm.
 
-`scripts/link-agents.sh` links the shared skills into `~/.agents/skills` for Codex and generates
-`~/.codex/AGENTS.md` from the selected shared instruction source. Run the script again after
-changing those instructions. It leaves existing files and skills it does not own in place.
+On a machine with `otel-ondemand` and `trace-push`, SessionStart starts the local collector
+and retries pending uploads. Stop archives the current session, and Claude and Codex also
+flush at SessionEnd. The Antigravity transcript uses the existing `api-bodies/agy/` directory
+in the private trace archive.
 
+### Status lines
 
-### opencode and fx settings
+The footer starts with the directory and Git branch, then shows context remaining, short and
+weekly quota remaining with reset times, and finally the model with its effort.
+A missing percentage appears as `—`. The footer spreads its items across the terminal width.
+When Claude is running Fable, its weekly figure uses Fable's allowance from Claude's local usage
+cache unless the shared weekly allowance is tighter. Open Claude's `/usage` to refresh the cache.
 
-The base files capture the shared harness preferences:
+After a turn finishes, a second row shows the local end time and an estimated text generation
+rate when timing and token counts are available. The estimate uses text-producing model calls
+and excludes tool execution. Claude reads timing from the local telemetry collector. Codex uses
+its rollout records. Antigravity reads the completed text calls from its conversation database
+and shows their total first-token wait separately from streaming throughput. If the database
+format changes or timing is unavailable, the footer still shows the turn's end time.
 
-| Base file | Live file | What it holds |
-| --- | --- | --- |
-| `opencode/.config/opencode/opencode.base.json` | `~/.config/opencode/opencode.json` | The opencode server: the shared instructions |
-| `opencode/.config/opencode/cli.base.json` | `~/.config/opencode/cli.json` | The opencode terminal client: theme, tabs, diffs, auto-accept |
-| `fx/.fx/settings.base.json` | `~/.fx/settings.json` | fx: Codex `gpt-6.1-terra` with high effort |
-
-opencode keeps its selected model in its own state, not in a settings file.
-The installer applies these settings on desktop, server, and work profiles, but not infra.
-
-Edit the base files. Run `scripts/install.sh --config-only`, or apply only these settings:
-
-```bash
-scripts/opencode-settings.sh
-scripts/fx-settings.sh
-```
-
-Both scripts merge nested objects with the base keys winning, retain unlisted machine-local
-keys, and back up changed files. Repeating the merge without changes does not rewrite the file.
-The live files remain writable regular files. Settings changed in the harness are not
-automatically captured in the base files. Credentials, sessions, history, databases, and caches
-stay outside the repo. Sign in on each machine with `opencode auth` and `fx login codex`. These
-scripts configure installed harnesses; they do not install the binaries.
-
-opencode v2 runs a background service (`opencode service`) that every terminal client shares.
-After a change to the settings or a plugin, run `opencode reload`.
-A new plugin folder needs `opencode service restart`, which ends the sessions that run.
-
-#### opencode plugins
-
-`opencode/.config/opencode/plugins/` holds the plugins. opencode loads each folder in
-`~/.config/opencode/plugins/`, but it skips a server plugin file that is a link. Thus stow skips the
-plugins (`opencode/.stow-local-ignore`), and `scripts/opencode-settings.sh` links each plugin
-folder. `scripts/install.sh` removes a link whose folder is gone.
-
-The `agent-context` plugin has two parts:
-
-- `server.ts` runs in the shared server. It gives the agent its identity
-  (see [Agent identity](#agent-identity)). It also holds the first prompt of each new root session
-  for at most 250 ms, until the entries from `tui.ts` exist. It also removes the synced claude.ai
-  skills: Claude Code reads only the folders directly in `~/.claude/skills`, but opencode searches
-  six folders deep and finds `synced/<account>/<skill>`. A policy cannot remove them, because it
-  matches skill IDs, and the account skills change.
-- `tui.ts` runs in each terminal client, so it knows the pane. It adds the Rex context (see
-  [Rex support in opencode](#rex-support-in-opencode)) and records the session for
-  [Rex resume](#rex-resume). It also adds the text of the file in `$AGENT_INSTRUCTIONS_FILE`,
-  because opencode has no option for extra system text. A launcher sets that variable.
-
-Each part of the context from `tui.ts` is an instruction entry on the session. An entry that
-changes reaches the model at its next step. A subagent's session gets no entries from `tui.ts`.
-
-The `status-footer` plugin replaces the omp status line and stop time. It adds two things:
-
-- **The footer row**, after opencode's own `cwd:branch`: the context that remains, and the five-hour
-  and weekly quota that remains for the provider of the selected model, with the time to each
-  reset. Example: `· 62% ctx left · 5h 71% (2h10m)  7d 38% (3d4h)`. opencode already shows the
-  model, the thinking level, and the branch.
-- **The row above the input**: `stopped at HH:MM`, the time that the last turn ended, with the date
-  when it is not today. Use it to tell whether the provider prompt cache has likely expired.
-  opencode has no place under each reply, so earlier turns show no time.
-
-`?` means unknown, `~` marks a value older than 10 minutes, and a passed reset shows `? (now)`. The
-quota takes the theme's warning color at 20% or less, and its info color at 50% or less. The quota sources:
-
-| Provider | Source | Credentials |
-| --- | --- | --- |
-| `openai` (a ChatGPT sign-in) | The Codex rate-limit WebSocket frames and `x-codex-*` headers on each model response | None |
-| `claude-agent` | The Claude Agent SDK rate-limit event that opencode keeps on each step (`native.rateLimit.unifiedWindows`) | None |
-| `opencode-go` | opencode's usage-limits call, once a minute while a Go model is selected | opencode's own. It needs an OpenCode Console sign-in (`/connect`) in the workspace of the Go subscription. A Go API key alone gives `?`. |
-
-The server part (`server.ts`) keeps the newest value of each window in the plugin storage, so the
-values survive a server restart. The TUI part (`tui.ts`) reads them through the RPC in `rpc.ts`.
-openai and claude-agent quota update only on model responses. After a long pause, the values show
-`~` until the next reply.
+The `fx` frontend uses Codex. Run `scripts/fx-settings.sh` to apply its settings.
 
 ### T3 Code settings
 
@@ -420,36 +353,6 @@ personal-macbook app runs no local backend and connects to lil-homie only, so it
 themes that lil-homie publishes. Import `t3/themes/rose-pine.json` once in that app's appearance
 settings. The app keeps an imported theme in its own storage.
 
-### Shared instruction and skill discovery
-
-`opencode.base.json` sets `instructions` to `~/.claude/agent-instructions/*.md`, the folder that
-`scripts/link-agents.sh` links. opencode also reads `~/.claude/CLAUDE.md` when there is no
-`~/.config/opencode/AGENTS.md`, but it does not follow the `@` imports in that file. Without
-the `instructions` setting, opencode gets only the two import lines.
-
-opencode reads skills from `~/.claude/skills` and `~/.agents/skills`, so the links that
-`scripts/link-agents.sh` makes need no second copy. Project-root `AGENTS.md` and `CLAUDE.md` work
-too. In each folder, `AGENTS.md` wins when both names exist.
-
-### Rex support in opencode
-
-`rex skill setup` installs the Rex skill for opencode in `~/.agents/skills/rex`. Rex has no startup
-hook for opencode, because opencode has no command hooks. `rex skill status` reports the hook as
-`unsupported`.
-
-The `agent-context` plugin does the work of that hook. In a Rex pane, `tui.ts` runs
-`rex __internal session-start --agent opencode` and adds its text to each root session that the
-pane shows. The text holds the pane's own `REX_SESSION` and `REX_BLOCK`, and the rule to name the
-Rex session. Subagents do not get it, so they do not rename the parent's Rex session.
-
-The background server's environment holds the IDs of the pane that started the service. Thus the
-server part never reads Rex IDs from its environment. Each client sends its own environment to
-the shell tool, so `$REX_SESSION` and `$REX_BLOCK` in the agent's commands belong to its pane.
-
-opencode v2 reports its state to Rex itself with
-[OSC 7501 program status](https://www.superlogical.com/rex/docs/build/program-status.md)
-(`app=opencode`). Rex's activity indicators need no adapter.
-
 ## KVM
 
 [kvm-pilot](https://github.com/DustinTrap/kvm-pilot) is a CLI that lets you or an agent use an
@@ -477,36 +380,10 @@ registration is necessary.
 
 ## Agent identity
 
-Each agent uses one identity, `<model>+<harness>@<host>`, for example
-`opus-5-5+claude@personal-macbook` or `gpt-6.1-sol+opencode@personal-macbook`.
-The model is the model ID in lowercase, without a provider prefix, a `claude-` prefix, or a `[1m]` suffix.
-The host is the Tailscale machine name, such as `personal-macbook`, from `scripts/tailnet-name.sh`.
-The `+` separator is valid in an email address, and no model ID uses it.
-
-You are the commit author.
-The agent ends each commit message with `Co-Authored-By: <identity> <<identity>>`.
-Claude Code's own trailer is off (`attribution.commit` is empty in `settings.base.json`).
-The `work` profile keeps each harness's own commit trailer without this identity or its hook.
-
-The SessionStart hook `claude/.claude/hooks/agent-identity.sh` reads the session model.
-It writes `AGENT_IDENTITY` to `$CLAUDE_ENV_FILE`, so every Bash command gets it, also in subagents.
-It also gives Claude the trailer rule as session context.
-A `/model` switch keeps the identity of the session start.
-`claude -p` has no session model, so the hook takes the `--model` value (an alias such as `haiku`).
-Without a model, the hook keeps the fallback in `AGENT_IDENTITY` from `scripts/claude-settings.sh`.
-The fallback is `<model setting>+claude@<host>`.
-
-In opencode, the `server.ts` part of the `agent-context` plugin adds the identity and the trailer
-rule to each model request. It takes the model from the request, so a model switch changes the
-identity at once. opencode does not set `AGENT_IDENTITY` in the shell.
-
-In Antigravity, the `SessionStart` hook `antigravity/.gemini/config/hooks/session-start.sh` reads
-`modelName` from the hook payload and injects `<model>+agy@<host>` and the trailer rule as a
-session system message. It does not set `AGENT_IDENTITY` in the shell.
-
-In Codex, the `SessionStart` hook `codex/.codex/hooks/agent-identity.sh` reads the model from the
-hook payload or `~/.codex/config.toml` and injects `<model>+codex@<host>` and the trailer rule via
-`additionalContext`. It does not set `AGENT_IDENTITY` in the shell.
+Each agent adds its identity to commits using the trailer
+`Co-Authored-By: <model>+<agent>@<host> <<model>+<agent>@<host>>`.
+The SessionStart hook reads the model from the session, and `scripts/tailnet-name.sh` supplies
+the host name. Claude also exports `AGENT_IDENTITY` for its shell commands.
 
 ## Keyboard shortcuts
 
@@ -515,17 +392,16 @@ hook payload or `~/.codex/config.toml` and injects `<model>+codex@<host>` and th
 | macOS | System shortcuts, such as `Cmd+Tab` to switch apps |
 | Paneru | `Meh` (`Ctrl+Option+Shift`) and `Hyper` (`Meh+Cmd`), with the existing Kanata key |
 | Rex and Ghostty | `Cmd` shortcuts for panes, tabs, and terminal scrollback |
-| zsh, OpenCode, Claude Code, and Mitos | `Ctrl`, `Alt` (`Option` on Mac), and app-specific sequences |
+| zsh, Claude Code, Codex, Antigravity, and Mitos | `Ctrl`, `Alt` (`Option` on Mac), and app-specific sequences |
 
 Rex and Ghostty use `Cmd+Ctrl+h/j/k/l` to focus panes. Use `Cmd+Shift+[` or
 `Cmd+Shift+]` to switch their tabs. Rex uses `Cmd+Ctrl+Up/Down` to move a tab.
-`Cmd+Option+Shift+F` opens a floating Rex pane. In Paneru, `Hyper+1` moves a window to the first column.
-`Ctrl+Tab` reaches the terminal app, so it can switch tabs inside OpenCode.
+`Cmd+Option+Shift+F` opens a floating Rex pane. In Paneru, `Meh+1` through `Meh+9` focus
+columns on the active display. `Hyper+1` moves a window to the first column. `Meh+Tab`
+focuses the other display, and `Hyper+Tab` moves a window there.
+`Ctrl+Tab` reaches the terminal app.
 `Alt+Left/Right` reaches the terminal app too. zsh uses those keys to move by word.
 
-In OpenCode, `Ctrl+X f` finds text in a session. `Ctrl+Alt+A` selects the prompt.
-`Ctrl+-` undoes an edit. `Ctrl+.` redoes an edit. `Ctrl+Alt+L` changes the layout
-of the shortcut panel. `Ctrl+Alt+V` toggles its preview of the next keys in a sequence.
 Claude Code uses `Ctrl+L` to redraw and `Ctrl+Shift+C` to copy a selection in its transcript.
 
 Rex loads `init.lua` from the server that owns the session. Sync these dotfiles on each Rex
@@ -546,24 +422,6 @@ hook that `rex skill setup` installs. The built-in `claude` rule trusts the comm
 `rex server status` shows the server's version. A server restarts onto a newer installed build
 only when it stops and starts again. A pane that started under an older server keeps the old
 `rex` path in its `PATH`, so the Rex hook cannot report in that pane. Open a new pane to fix it.
-
-**opencode resumes through this repo**, because it does not report to Rex yet. Rex resume runs
-`opencode --session <ID>` in each restored pane that ran opencode when the server stopped. The turn
-that the stop cut off does not continue. Other programs, and processes that the agent started,
-such as background shells, do not come back. It has two parts, and needs no daemon:
-
-1. **Record:** `tui.ts` in the `agent-context` plugin writes `~/.local/state/rex-resume/<REX_BLOCK>`.
-   The file holds the session ID, the directory, an empty transcript field, and the agent
-   (`opencode`), separated by tabs. It records the root session that the pane shows, each time the
-   pane shows another session. `opencode run` does not record.
-2. **Resume:** `zsh/.zsh/rex-resume.zsh`, which `.zshrc` loads, does three things in a Rex pane:
-   - At each prompt, it removes the pane's file. A prompt means that opencode no longer runs in
-     the pane. A server stop ends the shell before its next prompt, so the file stays.
-   - In a new login shell, it reads the pane's file and removes it. At the first prompt, it runs
-     `opencode --session <ID>`, after a `cd` to the recorded directory if the shell is in another
-     directory. Rex restores each pane under its old ID, so the file names the restored pane.
-   - In a new login shell, it deletes files older than 30 days, which panes closed while opencode
-     ran leave behind. It ignores a file that names no agent, because the old Claude Code hook wrote it.
 
 ## Restart Rex on another Mac
 
@@ -623,6 +481,8 @@ git diff   # review, then commit
 
 ## Update programs
 
+For the steps to reapply and verify the agent settings, see [Maintain the three harnesses](#maintain-the-three-harnesses).
+
 Run `update` to bring the programs that these dotfiles install up to date. Run `update --check` to
 see what would change, with no change made. It updates only the programs that you chose, and it
 leaves out their dependencies:
@@ -643,8 +503,8 @@ The end of each run is a summary with one line for each family, and the steps th
 `update` exits 1 when a family failed. A warning does not change the exit code. Two warnings stay
 until upstream fixes them:
 
-- nanobrew cannot check `opencode-v2` and `mddog` (nanobrew issue 549, a tap formula with a Git tag).
-- A formula from a tap (`leaf`, `mddog`, `opencode-v2`, `sill`) is never upgraded. nanobrew looks it up
+- nanobrew cannot check `mddog` (nanobrew issue 549, a tap formula with a Git tag).
+- A formula from a tap (`leaf`, `mddog`, `sill`) is never upgraded. nanobrew looks it up
   by its short name in the core registry, and it once replaced the tap `leaf` with an unrelated core
   formula that has the same name. Upgrade a tap formula by hand and check `nb list --versions` after.
 
@@ -798,8 +658,7 @@ This list shows the command-line tools on the desktop Mac. The source column tel
 | zsh-syntax-highlighting | nanobrew core | `.zsh` (theme files) |
 | 1password-cli | nanobrew core | null |
 | claude-code | nanobrew core | `.claude` |
-| codex | nanobrew core | `.codex`; see [Codex CLI](#codex-cli) |
-| opencode-v2 (`anomalyco/tap`) | nanobrew core, macOS only | `.config/opencode`; see [Agents](#agents) |
+| codex | nanobrew core | `.codex` |
 | docker | nanobrew desktop | null |
 | docker-buildx | nanobrew desktop | null |
 | docker-completion | nanobrew desktop | null |
@@ -831,7 +690,7 @@ This list shows the command-line tools on the desktop Mac. The source column tel
 | zig | mise | `.config/mise/config.toml` |
 | mise | manual | `.config/mise/config.toml` |
 | Mitos (`ms`) | manual | `.config/mitos`; see [Mitos](#mitos) |
-| Antigravity CLI (`agy`) | manual | `.gemini`; see [Antigravity settings](#antigravity-settings) |
+| Antigravity CLI (`agy`) | manual | `.gemini` |
 
 `typescript-language-server`, which Mitos starts, needs the `tsserver` module that
 TypeScript 7 does not ship. Its mise entry adds TypeScript 6 to the server's own `node_modules`.

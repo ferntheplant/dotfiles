@@ -3,11 +3,29 @@
   "agentMode": "auto",
   "enableTerminalSandbox": true,
   "toolPermission": "proceed-in-sandbox",
-  "altScreenMode": "always",
   "showTips": false,
   "showFeedbackSurvey": false,
+  "usageIndicators": [],
   "statusLine": {
     "type": "command",
-    "command": "bash ~/.gemini/antigravity-cli/statusline.sh"
+    "command": "python3 \"$HOME/dotfiles/scripts/agent_statusline.py\" agy",
+    "enabled": true,
+    "stack_with_default": false
+  },
+  "permissions": {
+    "allow": [
+      "command(git add)",
+      "command(git checkout)",
+      "command(git cherry-pick)",
+      "command(git commit)",
+      "command(git fetch)",
+      "command(git merge)",
+      "command(git pull)",
+      "command(git push)",
+      "command(git rebase)",
+      "command(git restore)",
+      "command(git switch)",
+      "command(git worktree)"
+    ]
   }
 }

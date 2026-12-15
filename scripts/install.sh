@@ -8,7 +8,7 @@ set -euo pipefail
 # The profile in the gitignored ~/dotfiles/.work/profile selects the packages:
 #   desktop (default)  every package
 #   server             no packages for desktop-only apps (a Mac server)
-#   infra              as server, and no agent config: no Antigravity, Claude Code, Codex, opencode, fx, T3 Code, or skills
+#   infra              as server, and no agent config: no Antigravity, Claude Code, Codex, fx, T3 Code, or skills
 #                      (a Linux server that runs services; agents reach it through Rex)
 #   work               as desktop (the Pillar laptop)
 # On Linux, the packages in MACOS_ONLY are skipped too. A package that the profile skips is
@@ -36,7 +36,8 @@ IGNORE_LIST=("handy" "node_modules" "t3" "themes" "tinycast" "vorssaint")
 # Packages for apps that the server and infra profiles do not install
 DESKTOP_ONLY=("kanata" "librewolf" "paneru" "zed")
 # Packages for agents, which the infra profile does not install
-AGENT_ONLY=("antigravity" "claude" "codex" "fx" "kvm-pilot" "opencode")
+AGENT_PACKAGES=("antigravity" "claude" "codex")
+AGENT_ONLY=("${AGENT_PACKAGES[@]}" "fx" "kvm-pilot")
 # kvm-pilot is for the one machine that reaches the KVM. That machine has the gitignored file
 # ~/dotfiles/.work/kvm-pilot.zsh. Any other machine unstows the package.
 kvm_machine=false
@@ -70,6 +71,9 @@ for subdir in "$fixed_location"/*; do
 			[[ "$profile" = "infra" && " ${AGENT_ONLY[*]} " == *" ${subdir_name} "* ]] ||
 			[[ "$subdir_name" = "kvm-pilot" && "$kvm_machine" = false ]]; then
 			stow -D --no-folding "$subdir_name"
+		elif [[ " ${AGENT_PACKAGES[*]} " == *" ${subdir_name} "* ]]; then
+			# setup-agents.sh handles these packages and their writable settings.
+			continue
 		else
 			stow --no-folding "$subdir_name"
 		fi
@@ -77,10 +81,9 @@ for subdir in "$fixed_location"/*; do
 done
 
 # Remove links into ~/dotfiles whose file was deleted or moved
-# Include legacy ~/.pi and ~/.omp only to clean up dangling dotfiles links; leave their runtime data alone.
 {
 	find "$HOME" -maxdepth 1 -type l 2>/dev/null
-	for dir in "$HOME/.config" "$HOME/.local/bin" "$HOME/.claude" "$HOME/.codex" "$HOME/.gemini" "$HOME/.pi" "$HOME/.omp" "$HOME/.fx" "$HOME/.zsh"; do
+	for dir in "$HOME/.config" "$HOME/.local/bin" "$HOME/.claude" "$HOME/.codex" "$HOME/.gemini" "$HOME/.fx" "$HOME/.zsh"; do
 		[[ -d "$dir" ]] || continue
 		find "$dir" -name node_modules -prune -o -type l -print 2>/dev/null
 	done
@@ -104,24 +107,11 @@ if [[ ! -d "$HOME/.zsh/zsh-defer" ]]; then
 	git clone --depth 1 https://github.com/romkatv/zsh-defer "$HOME/.zsh/zsh-defer"
 fi
 
-# Agent config: skills and instructions (in the hidden .agents/, which the loop above skips) and
-# harness settings.
+# Install the agent packages, settings, and Rex integration.
 if [[ "$profile" != "infra" ]]; then
-	"$fixed_location/scripts/link-agents.sh"
-	"$fixed_location/scripts/antigravity-settings.sh"
-	"$fixed_location/scripts/claude-settings.sh"
-	"$fixed_location/scripts/codex-settings.sh"
-	"$fixed_location/scripts/opencode-settings.sh"
+	"$fixed_location/scripts/setup-agents.sh"
 	"$fixed_location/scripts/fx-settings.sh"
 	"$fixed_location/scripts/t3-settings.sh"
-fi
-
-# Remove only the exact legacy Pi override generated here, on every profile. Preserve user edits
-# and symlinks: mise no longer needs a work-profile override for a tool we do not install.
-mise_work="$HOME/.config/mise/conf.d/work.toml"
-if [[ -f "$mise_work" && ! -L "$mise_work" ]] &&
-	cmp -s "$mise_work" <(printf '# Written by ~/dotfiles/scripts/install.sh for the work profile\n[settings]\ndisable_tools = ["pi"]\n'); then
-	rm "$mise_work"
 fi
 
 # Stow links the mise config before mise can read the list of tools.

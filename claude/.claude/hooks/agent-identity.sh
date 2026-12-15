@@ -6,7 +6,7 @@
 # It also tells Claude to use the identity in a Co-Authored-By commit trailer.
 # The base settings turn off Claude Code's own trailer (attribution.commit).
 #
-# The host is the Tailscale machine name. claude-settings.sh puts it in AGENT_IDENTITY,
+# The host is the Tailscale machine name. setup-agents.sh puts it in AGENT_IDENTITY,
 # so the hook does not run tailscale at each session start.
 #
 # SessionStart has no model after /clear and in `claude -p`. Then the hook takes the --model value

@@ -54,6 +54,9 @@ lat() {
 # Claude Code: subagents do not write progress summaries, which cost tokens
 export CLAUDE_CODE_DISABLE_AGENT_PROGRESS_SUMMARIES=1
 
+# Antigravity CLI reads the auto-compaction window at launch.
+export AGY_CLI_AUTO_COMPACT_OVERRIDE=490000
+
 # These hooks use zsh built-ins only, so they start no process after each command.
 zmodload zsh/datetime
 zmodload -Fm zsh/files 'b:zf_rm'
@@ -107,9 +110,6 @@ fi
 zsh-defer source "/opt/nanobrew/prefix/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
 # Highlight colors: Rosé Pine Moon at startup. `theme light` and `theme dark` switch them later.
 zsh-defer source "$HOME/.zsh/rose_pine_moon-zsh-syntax-highlighting.zsh"
-
-# Rex resume: run OpenCode again in a pane that Rex restored after its server stopped
-source "$HOME/.zsh/rex-resume.zsh"
 
 # Machine-only config (work env, aliases) from the gitignored ~/dotfiles/.work/
 for f in "$HOME"/dotfiles/.work/*.zsh(N); do source "$f"; done

@@ -1,0 +1,7 @@
+# Git operations that may need the linked worktree's common directory or SSH agent.
+prefix_rule(
+    pattern = ["git", ["add", "checkout", "cherry-pick", "commit", "fetch", "merge", "pull", "push", "rebase", "restore", "switch", "worktree"]],
+    decision = "allow",
+    match = ["git switch main", "git pull --ff-only", "git worktree add ../review"],
+    not_match = ["git status", "git config --global core.hooksPath /tmp/hooks"],
+)

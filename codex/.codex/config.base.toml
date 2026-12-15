@@ -1,18 +1,31 @@
 model = "gpt-6.1-terra"
 model_reasoning_effort = "high"
 service_tier = "default"
-project_doc_fallback_filenames = ["CLAUDE.md"]
-approval_policy = "never"
+approval_policy = "on-request"
 sandbox_mode = "workspace-write"
+model_auto_compact_token_limit = 490000
+model_auto_compact_token_limit_scope = "total"
 
-[tui]
-status_line = ["model-with-reasoning", "current-dir", "git-branch", "context-used", "five-hour-limit", "weekly-limit"]
-status_line_use_colors = true
-status_line_provider = { server = "dotfiles_statusline", tool = "statusline" }
+[sandbox_workspace_write]
+network_access = true
+
+[skills.bundled]
+enabled = false
 
 [features]
+hooks = true
+plugins = false
 tui_extensions_statusline = true
+
+[tui]
+show_tooltips = false
+status_line = ["current-dir", "git-branch", "context-remaining", "five-hour-limit", "weekly-limit", "model-with-reasoning"]
+status_line_provider = { server = "dotfiles_statusline", tool = "statusline" }
+status_line_use_colors = true
+
+[feedback]
+enabled = false
 
 [mcp_servers.dotfiles_statusline]
 command = "sh"
-args = ["-c", 'exec python3 -u "$HOME/dotfiles/codex/.codex/statusline.py"']
+args = ["-c", 'exec python3 -u "$HOME/dotfiles/scripts/agent_statusline.py" codex']
