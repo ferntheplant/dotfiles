@@ -50,6 +50,19 @@ read_json() {
   if [[ -f "$1" ]]; then jq . "$1"; else echo '{}'; fi
 }
 
+# T3 keeps removed providers in its writable settings unless the importer removes them.
+without_retired_provider() {
+  jq '
+    (["opencode"] + [(.providerInstances // {}) | to_entries[] | select(.value.driver == "opencode") | .key]) as $retired
+    | def active($id): $retired | index($id) == null;
+    if has("providerInstances") then .providerInstances |= with_entries(select(active(.key))) else . end
+    | if has("providerModelPreferences") then .providerModelPreferences |= with_entries(select(active(.key))) else . end
+    | if has("favorites") then .favorites |= map(select(active(.provider))) else . end
+    | if active(.defaultModelSelection.instanceId) then . else del(.defaultModelSelection) end
+    | if active(.textGenerationModelSelection.instanceId) then . else del(.textGenerationModelSelection) end
+  '
+}
+
 # Replace the file in one step, so that the server's file watcher never reads a partial file.
 write_atomically() {
   local path="$1" content="$2" mode="$3" tmp
@@ -83,14 +96,15 @@ if [[ "$mode" == "import" ]]; then
     exit 0
   fi
   publish_themes
-  current="$(read_json "$TARGET")"
-  base="$(jq . "$BASE")"
-  synced="$(read_json "$SYNCED")"
+  original="$(read_json "$TARGET")"
+  current="$(without_retired_provider <<<"$original")"
+  base="$(without_retired_provider < "$BASE")"
+  synced="$(read_json "$SYNCED" | without_retired_provider)"
   # The base keys that changed here since the last sync. The first import has no copy, so base wins.
   kept="$(jq -n -c --argjson cur "$current" --argjson base "$base" --argjson synced "$synced" '
     [$base | keys[] as $k | select(($synced | has($k)) and $cur[$k] != $synced[$k] and $cur[$k] != $base[$k]) | $k]')"
   merged="$(jq -n --argjson cur "$current" --argjson base "$base" --argjson kept "$kept" \
-    --argjson local "$(read_json "$LOCAL")" '$cur * ($base | delpaths([$kept[] | [.]])) * $local')"
+    --argjson local "$(read_json "$LOCAL" | without_retired_provider)" '$cur * ($base | delpaths([$kept[] | [.]])) * $local')"
   # A kept key keeps its old copy, so the next import still sees the change.
   write_atomically "$SYNCED" "$(jq -n --argjson base "$base" --argjson synced "$synced" --argjson kept "$kept" '
     reduce $kept[] as $k ($base; .[$k] = $synced[$k])')" 600
@@ -98,7 +112,7 @@ if [[ "$mode" == "import" ]]; then
     echo "⚠️  Kept the live value of these keys, which changed here after the last sync: $kept"
     echo "   Run \`$(basename "$0") export\` to save them in the base file."
   fi
-  if [[ "$merged" == "$current" ]]; then
+  if [[ "$merged" == "$original" ]]; then
     echo "✅ $TARGET already has the base settings"
     exit 0
   fi
@@ -116,9 +130,9 @@ if [[ ! -f "$TARGET" ]]; then
   echo "❌ $TARGET does not exist. Run export on the machine that runs the T3 server you use." >&2
   exit 1
 fi
-current="$(jq --argjson state "$STATE" 'reduce $state[] as $k (.; del(.[$k]))' "$TARGET")"
+current="$(jq --argjson state "$STATE" 'reduce $state[] as $k (.; del(.[$k]))' "$TARGET" | without_retired_provider)"
 shared="$(read_json "$BASE")"
-local_settings="$(read_json "$LOCAL")"
+local_settings="$(read_json "$LOCAL" | without_retired_provider)"
 # A machine-only key keeps the base value (or no value) in the shared file.
 shared="$(jq -n --argjson cur "$current" --argjson shared "$shared" --argjson local "$local_settings" '
   reduce ($local | keys[]) as $k ($cur;

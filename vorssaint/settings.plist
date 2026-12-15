@@ -767,8 +767,6 @@
 		<real>80</real>
 		<key>notchAgentsLiveActivity</key>
 		<true/>
-		<key>notchAgentsOpenCode</key>
-		<true/>
 		<key>notchAgentsPeriod</key>
 		<string>today</string>
 		<key>notchAgentsPriceUpdates</key>
