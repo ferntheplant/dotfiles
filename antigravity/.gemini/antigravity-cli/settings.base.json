@@ -3,6 +3,7 @@
   "agentMode": "auto",
   "enableTerminalSandbox": true,
   "toolPermission": "proceed-in-sandbox",
+  "altScreenMode": "always",
   "showTips": false,
   "showFeedbackSurvey": false,
   "usageIndicators": [],

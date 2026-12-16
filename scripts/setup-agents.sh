@@ -82,7 +82,7 @@ configure_antigravity() {
     $cur * $base[0]
     | .permissions.allow = reduce ($cur.permissions.allow // [])[] as $rule
         (.permissions.allow; if index($rule) == null then . + [$rule] else . end)
-    | del(.agent, .altScreenMode)
+    | del(.agent)
   ')
   write_json "$cli" "$merged" "$current"
 }
