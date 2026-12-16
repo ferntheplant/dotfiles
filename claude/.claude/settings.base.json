@@ -3,6 +3,7 @@
   "effortLevel": "high",
   "fastMode": false,
   "fastModePerSessionOptIn": true,
+  "tui": "fullscreen",
   "timeFormat": "24-hour",
   "hooks": {
     "SessionStart": [
