@@ -38,6 +38,10 @@
   "autoCompactWindow": 490000,
   "idleCompaction": true,
   "spinnerTipsEnabled": false,
+  "promptSuggestionEnabled": false,
+  "awaySummaryEnabled": false,
+  "autoMemoryEnabled": false,
+  "workflowKeywordTriggerEnabled": false,
   "env": {
     "CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY": "1"
   },

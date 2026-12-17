@@ -1,9 +1,10 @@
 {
   "$schema": "https://antigravity.google/schemas/v1/settings.json",
   "agentMode": "auto",
-  "enableTerminalSandbox": true,
-  "toolPermission": "proceed-in-sandbox",
   "altScreenMode": "always",
+  "artifactReviewPolicy": "always-proceed",
+  "enableTerminalSandbox": true,
+  "toolPermission": "always-proceed",
   "showTips": false,
   "showFeedbackSurvey": false,
   "usageIndicators": [],

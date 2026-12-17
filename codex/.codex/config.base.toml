@@ -2,6 +2,7 @@ model = "gpt-6.1-terra"
 model_reasoning_effort = "high"
 service_tier = "default"
 approval_policy = "on-request"
+approvals_reviewer = "auto_review"
 sandbox_mode = "workspace-write"
 model_auto_compact_token_limit = 490000
 model_auto_compact_token_limit_scope = "total"

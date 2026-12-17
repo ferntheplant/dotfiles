@@ -228,6 +228,8 @@ effort, and fast mode. Set prompts, skills, keybindings, and MCP servers in each
 supported. The installer backs up existing global customizations before moving or replacing them.
 The gitignored `.work/global-skills` file names the global skills that one machine keeps, one
 name on each line. The installer moves every other global skill except Rex's.
+The gitignored `.work/setup-agents.sh` adds the agent settings of one machine, such as global MCP
+servers. `scripts/setup-agents.sh` runs it last when it exists.
 
 ### Maintain the three harnesses
 
@@ -265,10 +267,13 @@ Antigravity environment variable. A footer layout change belongs in the shared r
 - **Claude Code** uses Auto mode and auto-approves sandboxed Bash commands. The installer keeps
   each key that the base file does not set, so a machine-only rule, such as an Auto allow rule,
   stays in the live settings file.
-- **Codex** uses workspace write access and allows network access inside the sandbox.
+- **Codex** uses workspace write access and allows network access inside the sandbox. Its automatic
+  reviewer (`approvals_reviewer`) decides on requests to leave the sandbox instead of asking.
   `codex/.codex/rules/dotfiles-git.rules` preapproves the listed Git commands outside the sandbox.
   Review and trust new or changed hooks from `/hooks`.
-- **Antigravity** uses Auto mode with its terminal sandbox enabled. The Git command rules allow
+- **Antigravity** runs full screen and uses Auto mode with its terminal sandbox enabled. Business
+  and enterprise accounts have no Auto mode, so `toolPermission` is `always-proceed`: commands, web
+  requests, and MCP tools run without a prompt unless a deny rule matches. The Git command rules allow
   the listed commands outside the sandbox when requested on supported accounts. Business and
   enterprise accounts use `unsandboxed(...)` rules for that grant.
 

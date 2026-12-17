@@ -108,8 +108,7 @@ configure_claude() {
         + ($base[0].env // {}))
     | .env.AGENT_IDENTITY = $identity
     | del(.modelSettings, .outputStyle, .pluginConfigs, .extraKnownMarketplaces, .skillOverrides,
-        .theme, .preferredNotifChannel, .awaySummaryEnabled,
-        .promptSuggestionEnabled, .workflowKeywordTriggerEnabled)
+        .theme, .preferredNotifChannel)
     | if has("enabledPlugins") then .enabledPlugins |= map_values(false) else . end
   ')
 
@@ -337,3 +336,9 @@ configure_antigravity
 configure_claude
 configure_codex
 configure_rex
+
+# Machine-only agent settings, such as global MCP servers. This runs last, because the steps above
+# remove global MCP servers.
+if [[ -x "$dotfiles/.work/setup-agents.sh" ]]; then
+  "$dotfiles/.work/setup-agents.sh"
+fi
