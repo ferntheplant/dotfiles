@@ -91,7 +91,7 @@ end)
 
 -- >>> leaf >>>
 -- Managed by `leaf rex install`; `leaf rex uninstall` removes it.
--- plugin: 8eebb69faa4fb381
+-- plugin: cfd61086b939023d
 dofile("/Users/fjorn/.config/rex/plugins/leaf/init.lua").setup({ bin = { "/opt/nanobrew/prefix/bin/leaf" } })
--- open: idle classic
+-- open: idle classic extensions:fd19da63781f056d
 -- <<< leaf <<<
