@@ -89,14 +89,15 @@ configure_antigravity() {
 
 configure_claude() {
   local target="$claude_home/settings.json" base="$dotfiles/claude/.claude/settings.base.json"
-  local current merged identity identity_command runtime
+  local current merged identity identity_command runtime rex_socket=""
   current=$(read_json "$target")
+  [[ "$(uname -s)" == "Darwin" ]] && rex_socket="$HOME/Library/Application Support/rex/server.sock"
   identity="claude+claude@$tailnet_name"
   printf -v identity_command '%q' "$claude_home/hooks/agent-identity.sh"
 
   merged=$(jq -n -L "$dotfiles/scripts" --slurpfile base "$base" --argjson current "$current" \
     --arg collector "$collector" --arg push "$push" --arg identity "$identity" \
-    --arg identity_command "bash $identity_command" '
+    --arg identity_command "bash $identity_command" --arg rex_socket "$rex_socket" '
     include "agent-hooks";
     ($current * $base[0])
     | .hooks = agent_hooks("claude"; $base[0].hooks.SessionStart[0].hooks[0];
@@ -107,6 +108,11 @@ configure_claude() {
     | .env = (((.env // {}) | with_entries(select(.key | test("^(OTEL_|CLAUDE_CODE_(ENABLE|ENHANCED)_TELEMETRY)"))))
         + ($base[0].env // {}))
     | .env.AGENT_IDENTITY = $identity
+    # Let sandboxed commands, such as `rex ... | jq`, reach the local Rex server. Keep the sockets
+    # that the live file already allows, such as a machine-only Docker socket.
+    | if $rex_socket != "" then
+        .sandbox.network.allowUnixSockets = ((.sandbox.network.allowUnixSockets // []) - [$rex_socket] + [$rex_socket])
+      else . end
     | del(.modelSettings, .outputStyle, .pluginConfigs, .extraKnownMarketplaces, .skillOverrides,
         .theme, .preferredNotifChannel)
     | if has("enabledPlugins") then .enabledPlugins |= map_values(false) else . end

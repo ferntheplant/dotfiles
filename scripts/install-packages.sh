@@ -8,10 +8,10 @@ set -euo pipefail
 #   infra    .Nanobrewfile without casks and macOS-only formulas (a Linux server)
 #   work     as desktop (the Pillar laptop, macOS)
 # A name in the gitignored .work/nanobrew-skip is not installed. That also applies to the
-# installers below: agy, fx, kiri, and mitos.
+# installers below: agy, kiri, and mitos.
 #
 # Every profile also gets Mitos, the editor, from its own installer (nanobrew does not package it).
-# The Macs also get Kiri, fx, and agy from their installers.
+# The Macs also get Kiri and agy from their installers.
 #
 # On Linux, the casks and the formulas in MACOS_ONLY (in nanobrew-list.sh) are left out. The
 # README tells how a Linux server gets the casks' tools.
@@ -43,16 +43,6 @@ install_mitos() {
 	curl -fsSL https://mitos.computer/install.sh | sh
 }
 
-# fx (https://fx.sh/docs/getting-started/installation) installs ~/.local/bin/fx. It updates itself,
-# and `update` runs `fx upgrade`. The installer edits a shell startup file only when ~/.local/bin is
-# not on PATH, and the dotfiles already put it there.
-install_fx() {
-	if [[ -x "$HOME/.local/bin/fx" ]]; then
-		return 0
-	fi
-	curl -fsSL https://fx.sh/setup.sh | bash
-}
-
 # Antigravity CLI (https://antigravity.google/docs/getting-started) installs ~/.local/bin/agy.
 # It updates itself, and `update` runs `agy update`.
 install_agy() {
@@ -74,7 +64,6 @@ if [[ "$(uname -s)" != "Linux" ]]; then
 	nb bundle install "$bundle"
 	unless_skipped kiri install_kiri
 	unless_skipped mitos install_mitos
-	unless_skipped fx install_fx
 	unless_skipped agy install_agy
 	exit 0
 fi

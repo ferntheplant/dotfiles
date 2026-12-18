@@ -1,9 +1,8 @@
 model = "gpt-6.1-terra"
 model_reasoning_effort = "high"
 service_tier = "default"
-approval_policy = "on-request"
-approvals_reviewer = "auto_review"
-sandbox_mode = "workspace-write"
+approval_policy = "never"
+sandbox_mode = "danger-full-access"
 model_auto_compact_token_limit = 490000
 model_auto_compact_token_limit_scope = "total"
 
@@ -14,6 +13,9 @@ network_access = true
 enabled = false
 
 [features]
+# Fast mode is off, and /fast cannot turn it on.
+fast_mode = false
+ultrafast_mode = false
 hooks = true
 plugins = false
 tui_extensions_statusline = true

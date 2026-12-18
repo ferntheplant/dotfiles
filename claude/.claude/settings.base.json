@@ -43,7 +43,10 @@
   "autoMemoryEnabled": false,
   "workflowKeywordTriggerEnabled": false,
   "env": {
-    "CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY": "1"
+    "CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY": "1",
+    "CLAUDE_CODE_DISABLE_FAST_MODE": "1",
+    "CLAUDE_CODE_DISABLE_AGENT_PROGRESS_SUMMARIES": "1",
+    "CLAUDE_CODE_ENABLE_AWAY_SUMMARY": "0"
   },
   "permissions": {
     "defaultMode": "auto"
@@ -52,6 +55,10 @@
     "enabled": true,
     "autoAllowBashIfSandboxed": true,
     "allowUnsandboxedCommands": true,
+    "excludedCommands": [
+      "rex",
+      "rex *"
+    ],
     "filesystem": {
       "allowWrite": [
         "~/.agents"

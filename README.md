@@ -7,8 +7,8 @@ The gitignored `.work/profile` file selects what a machine gets. A machine witho
 
 | Profile | Packages | Stow packages |
 | --- | --- | --- |
-| `desktop` | `.Nanobrewfile`, `.Nanobrewfile.desktop`, Kiri, Mitos, fx, and agy | all of them |
-| `server` (a Mac server) | `.Nanobrewfile`, Kiri, Mitos, fx, and agy | all except kanata, librewolf, and zed |
+| `desktop` | `.Nanobrewfile`, `.Nanobrewfile.desktop`, Kiri, Mitos, and agy | all of them |
+| `server` (a Mac server) | `.Nanobrewfile`, Kiri, Mitos, and agy | all except kanata, librewolf, and zed |
 | `infra` (a Linux server) | `.Nanobrewfile` without the casks and the macOS-only formulas | as `server`, with the agent packages, ghostty, and kvm-pilot skipped |
 | `work` (the Pillar laptop) | as `desktop` | all of them |
 
@@ -39,7 +39,7 @@ You edit the package lists by hand. No script writes them:
 
 The gitignored `.work/nanobrew-skip` names the packages that a machine does not install, one name on
 each line. A name can be a full name (`deepanshumishraa/tap/leaf`), a short name (`leaf`), a
-Mac App Store app name, or an installer in `scripts/install-packages.sh` (`agy`, `fx`, `kiri`, or
+Mac App Store app name, or an installer in `scripts/install-packages.sh` (`agy`, `kiri`, or
 `mitos`).
 `scripts/nanobrew-list.sh` prints the packages for this machine, and `install-packages.sh` installs
 that list. Add a formula with no Linux build to `MACOS_ONLY` in `scripts/nanobrew-list.sh`.
@@ -264,18 +264,21 @@ Antigravity environment variable. A footer layout change belongs in the shared r
 
 ### Harness defaults
 
-- **Claude Code** uses Auto mode and auto-approves sandboxed Bash commands. The installer keeps
-  each key that the base file does not set, so a machine-only rule, such as an Auto allow rule,
-  stays in the live settings file.
-- **Codex** uses workspace write access and allows network access inside the sandbox. Its automatic
-  reviewer (`approvals_reviewer`) decides on requests to leave the sandbox instead of asking.
-  `codex/.codex/rules/dotfiles-git.rules` preapproves the listed Git commands outside the sandbox.
-  Review and trust new or changed hooks from `/hooks`.
+- **Claude Code** uses Auto mode and auto-approves sandboxed Bash commands. `rex` runs outside the
+  sandbox (`excludedCommands`), and on a Mac the installer adds the Rex server socket to
+  `allowUnixSockets`, so `rex` in a pipeline can reach it too. Fast mode, recaps, and subagent
+  progress summaries are off through `env`. The installer keeps each key that the base file does
+  not set, so a machine-only rule, such as an Auto allow rule, stays in the live settings file.
+- **Codex** runs with no sandbox and never asks for approval (`danger-full-access` and `never`).
+  `codex/.codex/rules/dotfiles-git.rules` preapproves the listed Git commands, for a session that
+  you start with `-s workspace-write`. Review and trust new or changed hooks from `/hooks`.
 - **Antigravity** runs full screen and uses Auto mode with its terminal sandbox enabled. Business
   and enterprise accounts have no Auto mode, so `toolPermission` is `always-proceed`: commands, web
   requests, and MCP tools run without a prompt unless a deny rule matches. The Git command rules allow
   the listed commands outside the sandbox when requested on supported accounts. Business and
-  enterprise accounts use `unsandboxed(...)` rules for that grant.
+  enterprise accounts use `unsandboxed(...)` rules for that grant. Antigravity has no setting that
+  skips its prompts, so `.zshrc` aliases `agy` to `agy --dangerously-skip-permissions`. Run
+  `command agy` for a session with prompts.
 
 Rex installs the Claude skill in `~/.claude/skills/rex` and the shared skill in
 `~/.agents/skills/rex`, where Codex and Antigravity discover it. Antigravity's SessionStart
@@ -305,8 +308,6 @@ and excludes tool execution. Claude reads timing from the local telemetry collec
 its rollout records. Antigravity reads the completed text calls from its conversation database
 and shows their total first-token wait separately from streaming throughput. If the database
 format changes or timing is unavailable, the footer still shows the turn's end time.
-
-The `fx` frontend uses Codex. Run `scripts/fx-settings.sh` to apply its settings.
 
 ### T3 Code settings
 
@@ -513,7 +514,7 @@ leaves out their dependencies:
   `.work/Nanobrewfile`, and nanobrew itself. nanobrew moves a dependency when a listed program needs it.
 - the mise tools, and mise itself. `minimum_release_age = "7d"` in the mise config makes both skip
   a release that is less than a week old.
-- Mitos, fx, agy, and Kiri. Each has its own installer or update command.
+- Mitos, agy, and Kiri. Each has its own installer or update command.
 - the zsh plugin clones in `~/.zsh`, and this repo (a fast-forward pull, skipped when the repo has
   uncommitted changes).
 

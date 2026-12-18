@@ -22,6 +22,8 @@ export PATH
 alias l="eza -a --long --header --tree --level=2 --icons --no-user --git --ignore-glob='.git|*node_modules*' --time-style='relative' --no-permissions --modified"
 alias l1="l --level=1 --time-style='+%y-%m-%d %H:%M'"
 alias g="git"
+# agy has no setting that skips its permission prompts
+alias agy="agy --dangerously-skip-permissions"
 alias bathelp="bat --plain --language=help"
 alias -g -- --help='--help 2>&1 | bathelp'
 

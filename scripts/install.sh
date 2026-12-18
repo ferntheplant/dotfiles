@@ -8,7 +8,7 @@ set -euo pipefail
 # The profile in the gitignored ~/dotfiles/.work/profile selects the packages:
 #   desktop (default)  every package
 #   server             no packages for desktop-only apps (a Mac server)
-#   infra              as server, and no agent config: no Antigravity, Claude Code, Codex, fx, T3 Code, or skills
+#   infra              as server, and no agent config: no Antigravity, Claude Code, Codex, T3 Code, or skills
 #                      (a Linux server that runs services; agents reach it through Rex)
 #   work               as desktop (the Pillar laptop)
 # On Linux, the packages in MACOS_ONLY are skipped too. A package that the profile skips is
@@ -37,7 +37,7 @@ IGNORE_LIST=("handy" "node_modules" "spaceman" "t3" "themes" "tinycast" "vorssai
 DESKTOP_ONLY=("kanata" "librewolf" "zed")
 # Packages for agents, which the infra profile does not install
 AGENT_PACKAGES=("antigravity" "claude" "codex")
-AGENT_ONLY=("${AGENT_PACKAGES[@]}" "fx" "kvm-pilot")
+AGENT_ONLY=("${AGENT_PACKAGES[@]}" "kvm-pilot")
 # kvm-pilot is for the one machine that reaches the KVM. That machine has the gitignored file
 # ~/dotfiles/.work/kvm-pilot.zsh. Any other machine unstows the package.
 kvm_machine=false
@@ -83,7 +83,7 @@ done
 # Remove links into ~/dotfiles whose file was deleted or moved
 {
 	find "$HOME" -maxdepth 1 -type l 2>/dev/null
-	for dir in "$HOME/.config" "$HOME/.local/bin" "$HOME/.claude" "$HOME/.codex" "$HOME/.gemini" "$HOME/.fx" "$HOME/.zsh"; do
+	for dir in "$HOME/.config" "$HOME/.local/bin" "$HOME/.claude" "$HOME/.codex" "$HOME/.gemini" "$HOME/.zsh"; do
 		[[ -d "$dir" ]] || continue
 		find "$dir" -name node_modules -prune -o -type l -print 2>/dev/null
 	done
@@ -110,7 +110,6 @@ fi
 # Install the agent packages, settings, and Rex integration.
 if [[ "$profile" != "infra" ]]; then
 	"$fixed_location/scripts/setup-agents.sh"
-	"$fixed_location/scripts/fx-settings.sh"
 	"$fixed_location/scripts/t3-settings.sh"
 fi
 
