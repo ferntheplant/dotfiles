@@ -7,8 +7,8 @@ The gitignored `.work/profile` file selects what a machine gets. A machine witho
 
 | Profile | Packages | Stow packages |
 | --- | --- | --- |
-| `desktop` | `.Nanobrewfile`, `.Nanobrewfile.desktop`, Kiri, Mitos, and agy | all of them |
-| `server` (a Mac server) | `.Nanobrewfile`, Kiri, Mitos, and agy | all except kanata, librewolf, and zed |
+| `desktop` | `.Nanobrewfile`, `.Nanobrewfile.desktop`, Mitos, and agy | all of them |
+| `server` (a Mac server) | `.Nanobrewfile`, Mitos, and agy | all except kanata, librewolf, and zed |
 | `infra` (a Linux server) | `.Nanobrewfile` without the casks and the macOS-only formulas | as `server`, with the agent packages, ghostty, and kvm-pilot skipped |
 | `work` (the Pillar laptop) | as `desktop` | all of them |
 
@@ -39,8 +39,7 @@ You edit the package lists by hand. No script writes them:
 
 The gitignored `.work/nanobrew-skip` names the packages that a machine does not install, one name on
 each line. A name can be a full name (`deepanshumishraa/tap/leaf`), a short name (`leaf`), a
-Mac App Store app name, or an installer in `scripts/install-packages.sh` (`agy`, `kiri`, or
-`mitos`).
+Mac App Store app name, or an installer in `scripts/install-packages.sh` (`agy` or `mitos`).
 `scripts/nanobrew-list.sh` prints the packages for this machine, and `install-packages.sh` installs
 that list. Add a formula with no Linux build to `MACOS_ONLY` in `scripts/nanobrew-list.sh`.
 
@@ -519,7 +518,7 @@ leaves out their dependencies:
   `.work/Nanobrewfile`, and nanobrew itself. nanobrew moves a dependency when a listed program needs it.
 - the mise tools, and mise itself. `minimum_release_age = "7d"` in the mise config makes both skip
   a release that is less than a week old.
-- Mitos, agy, and Kiri. Each has its own installer or update command.
+- Mitos, agy, and Kiri through their own update commands.
 - the zsh plugin clones in `~/.zsh`, and this repo (a fast-forward pull, skipped when the repo has
   uncommitted changes).
 
@@ -542,12 +541,9 @@ here. The personal MacBook does this for lil-homie. `update --local` updates one
 ## Kiri
 
 [Kiri](https://github.com/libracoder/kiri) runs local development containers.
-`scripts/install-packages.sh` runs the Kiri installer on every Mac profile, and skips a Mac that has
-the app. Nanobrew cannot expand the architecture in the Kiri cask URL. To run the installer by hand:
-
-```bash
-curl -fsSL https://runkiri.com/install.sh | KIRI_SKIP_SETUP=1 /bin/bash
-```
+`scripts/install-packages.sh` installs the Kiri cask on every Mac profile. The cask installs
+`Kiri.app` and links the CLI. `update` uses Kiri's own updater because the cask is marked as
+self-updating.
 
 Run this once to start Kiri at login and select the `kiri` Docker context:
 
@@ -727,9 +723,8 @@ A project that uses TypeScript 7 keeps its TypeScript and its `tsc --lsp`.
 
 This list shows the apps on the desktop Mac. The source column tells you how to install each app:
 
-- `nanobrew`: a cask in `.Nanobrewfile.desktop`
+- `nanobrew`: a cask in `.Nanobrewfile` or `.Nanobrewfile.desktop`
 - `mas`: a Mac App Store entry in `.Nanobrewfile.desktop`
-- `Kiri installer`: `scripts/install-packages.sh` runs the installer from Kiri
 - `download`: a manual download from the vendor; no package file installs it
 
 | App | Source | Config | macOS only |
@@ -740,7 +735,7 @@ This list shows the apps on the desktop Mac. The source column tells you how to 
 | ghostty | nanobrew | `.config/ghostty` | |
 | handy | nanobrew | `dotfiles/handy/settings.json` via `scripts/handy-settings.sh` | |
 | hiddenbar | nanobrew | `scripts/macos-defaults.sh` | yes |
-| Kiri | Kiri installer | See [Kiri](#kiri) | yes |
+| Kiri | nanobrew | See [Kiri](#kiri) | yes |
 | librewolf | nanobrew | `.librewolf/librewolf.overrides.cfg`, `dotfiles/librewolf` | |
 | sill | nanobrew (`saffsanity/sill` tap) | `scripts/macos-defaults.sh` | yes |
 | Spaceman | nanobrew desktop (`anomaly-spaceman`) | `dotfiles/spaceman/config.toml` via `scripts/install.sh` | yes |

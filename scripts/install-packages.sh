@@ -8,10 +8,10 @@ set -euo pipefail
 #   infra    .Nanobrewfile without casks and macOS-only formulas (a Linux server)
 #   work     as desktop (the Pillar laptop, macOS)
 # A name in the gitignored .work/nanobrew-skip is not installed. That also applies to the
-# installers below: agy, kiri, and mitos.
+# installers below: agy and mitos.
 #
 # Every profile also gets Mitos, the editor, from its own installer (nanobrew does not package it).
-# The Macs also get Kiri and agy from their installers.
+# The Macs also get agy from its installer.
 #
 # On Linux, the casks and the formulas in MACOS_ONLY (in nanobrew-list.sh) are left out. The
 # README tells how a Linux server gets the casks' tools.
@@ -52,17 +52,9 @@ install_agy() {
 	curl -fsSL https://antigravity.google/cli/install.sh | bash
 }
 
-# Kiri is the Docker context on every Mac. Nanobrew does not expand its architecture-specific cask URL.
-install_kiri() {
-	if [[ ! -x /Applications/Kiri.app/Contents/MacOS/kiri && ! -x "$HOME/Applications/Kiri.app/Contents/MacOS/kiri" ]]; then
-		curl -fsSL https://runkiri.com/install.sh | KIRI_SKIP_SETUP=1 /bin/bash
-	fi
-}
-
 if [[ "$(uname -s)" != "Linux" ]]; then
 	"$list" > "$bundle"
 	nb bundle install "$bundle"
-	unless_skipped kiri install_kiri
 	unless_skipped mitos install_mitos
 	unless_skipped agy install_agy
 	exit 0

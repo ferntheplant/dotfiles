@@ -8,7 +8,7 @@ set -euo pipefail
 #   .work/Nanobrewfile      packages for this machine only (gitignored; macOS only)
 # The gitignored .work/nanobrew-skip names the packages that this machine does not install. Write
 # one name on each line: a full name (deepanshumishraa/tap/leaf), a short name (leaf), a
-# Mac App Store app name (Tailscale), or an installer in install-packages.sh (agy, kiri, mitos).
+# Mac App Store app name (Tailscale), or an installer in install-packages.sh (agy, mitos).
 # A "#" starts a comment.
 #
 #   nanobrew-list.sh               print the bundle lines (brew, cask, mas) for this machine

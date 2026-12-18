@@ -11,7 +11,7 @@
 #   - nanobrew formulas and casks that .Nanobrewfile, .Nanobrewfile.desktop, and
 #     .work/Nanobrewfile list. nanobrew moves a dependency by itself when a listed tool needs it.
 #   - mise tools (every tool in the mise config is one that you chose), and mise itself
-#   - Mitos, agy, and Kiri, which no package manager owns
+#   - Mitos, agy, and Kiri through their own update commands
 #   - the git clones of the zsh plugins in ~/.zsh
 #   - the dotfiles repo itself (a fast-forward pull; it skips a repo with uncommitted changes)
 # Mac App Store apps are not updated here. Rex.app is not updated here either, because its
