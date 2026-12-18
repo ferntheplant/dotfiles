@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Shared footer for Claude Code, Codex, and Antigravity CLI."""
+"""Shared footer for Claude Code, Codex, Antigravity CLI, and Pi."""
 from dataclasses import dataclass
 import json
 import os
@@ -11,8 +11,8 @@ from time import time
 import unicodedata
 
 sys.dont_write_bytecode = True
-from agent_turns import (agy_summary, claude_summary, codex_summary, number, record_agy_event,
-                         record_claude_stop, timestamp)
+from agent_turns import (agy_summary, claude_summary, codex_summary, number, pi_summary,
+                         record_agy_event, record_claude_stop, timestamp)
 
 
 URI = 'ui://dotfiles-statusline/footer'
@@ -181,6 +181,18 @@ def adapt(agent, payload):
                       quota_windows(quota, ('primary_limit', 'secondary_limit'), 'used_percent', 'resets_at'),
                       model.get('display_name') or model.get('id') or 'Codex',
                       model.get('reasoning_level') or '', codex_summary(thread))
+
+    if agent == 'pi':
+        model = payload.get('model') or {}
+        name = model.get('display_name') or model.get('id') or 'Pi'
+        cwd = (payload.get('workspace') or {}).get('current_dir') or payload.get('cwd')
+        branch = payload.get('branch')
+        if branch is None:
+            branch = git_branch(cwd)
+        context = payload.get('context_window') or {}
+        remaining = percent(context.get('remaining_percentage'), context.get('used_percentage'))
+        effort = model.get('effort') or ''
+        return Footer(shorten_home(cwd), branch, remaining, {}, name, effort, pi_summary(payload))
 
     model = payload.get('model') or {}
     name = model.get('display_name') or model.get('id') or ('Claude' if agent == 'claude' else 'Antigravity')
@@ -363,7 +375,8 @@ def main(agent):
         print('{}')
     else:
         width = number(payload.get('terminal_width')) or number(os.environ.get('COLUMNS')) or 80
-        print(format_ansi(adapt(agent, payload), max(1, int(width) - 4)))
+        budget = max(1, int(width)) if agent == 'pi' else max(1, int(width) - 4)
+        print(format_ansi(adapt(agent, payload), budget))
 
 
 if __name__ == '__main__':

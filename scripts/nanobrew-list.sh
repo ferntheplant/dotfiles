@@ -27,9 +27,10 @@ profile="$(cat "$dotfiles/.work/profile" 2>/dev/null || echo desktop)"
 skip_file="$dotfiles/.work/nanobrew-skip"
 
 # Formulas to skip on Linux:
-#   mole         has no Linux build
-#   stow         the bottle does not find its Perl modules after relocation; apt installs stow
-MACOS_ONLY=("mole" "stow")
+#   mole              has no Linux build
+#   pi-coding-agent   agents do not run on the Linux server (infra profile)
+#   stow              the bottle does not find its Perl modules after relocation; apt installs stow
+MACOS_ONLY=("mole" "pi-coding-agent" "stow")
 # Linux-only dependencies of .Nanobrewfile formulas. Nanobrew installs the dependencies that
 # Homebrew lists for macOS only, so it skips these:
 #   alsa-lib, libxcb  ffmpeg

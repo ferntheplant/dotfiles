@@ -6,6 +6,7 @@ dotfiles="$HOME/dotfiles"
 claude_home="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 codex_home="${CODEX_HOME:-$HOME/.codex}"
 agy_home="$HOME/.gemini"
+pi_home="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"
 state="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles"
 backup=""
 collector=""
@@ -272,6 +273,18 @@ PY
   write_json "$hooks_target" "$merged" "$current"
 }
 
+configure_pi() {
+  local target="$pi_home/settings.json" base="$dotfiles/pi/.pi/agent/settings.base.json"
+  local current merged
+  current=$(read_json "$target")
+  merged=$(jq -n --argjson current "$current" --slurpfile base "$base" '
+    ($current * $base[0])
+    | del(.skills, .extensions, .prompts, .themes, .extensionChangelogVersions,
+          .enableInstallTelemetry, .showCacheMissNotices, .quietStartup)
+  ')
+  write_json "$target" "$merged" "$current"
+}
+
 kept_skill() {
   local name="${1##*/}" kept
   for kept in ${keep_skills[@]+"${keep_skills[@]}"}; do
@@ -295,7 +308,7 @@ archive() {
 
 # Move old global customizations out of the search paths before installing Rex.
 configure_rex() {
-  local path rule dir skill
+  local path rule ext dir skill
   for path in \
     "$claude_home/CLAUDE.md" "$claude_home/agent-instructions" "$claude_home/rules" "$claude_home/agents" \
     "$claude_home/commands" "$claude_home/output-styles" "$claude_home/keybindings.json" \
@@ -303,7 +316,10 @@ configure_rex() {
     "$agy_home/AGENTS.md" "$agy_home/GEMINI.md" "$agy_home/config/AGENTS.md" "$agy_home/config/GEMINI.md" \
     "$agy_home/config/rules" "$agy_home/config/rules.json" "$agy_home/config/agents" "$agy_home/config/agents.json" \
     "$agy_home/config/plugins" "$agy_home/config/plugins.json" "$agy_home/config/workflows" "$agy_home/config/workflows.json" \
-    "$agy_home/config/mcp_config.json" "$agy_home/antigravity-cli/keybindings.json"; do
+    "$agy_home/config/mcp_config.json" "$agy_home/antigravity-cli/keybindings.json" \
+    "$pi_home/AGENTS.md" "$pi_home/AGENTS.override.md" "$pi_home/CLAUDE.md" \
+    "$pi_home/SYSTEM.md" "$pi_home/APPEND_SYSTEM.md" "$pi_home/keybindings.json" \
+    "$pi_home/mcp.json" "$pi_home/prompts" "$pi_home/themes" "$pi_home/npm" "$pi_home/git"; do
     archive "$path"
   done
 
@@ -311,11 +327,16 @@ configure_rex() {
     [[ "${rule##*/}" == dotfiles-git.rules ]] || archive "$rule"
   done
 
+  for ext in "$pi_home/extensions/"*; do
+    [[ -e "$ext" || -L "$ext" ]] || continue
+    [[ "${ext##*/}" == dotfiles.ts ]] || archive "$ext"
+  done
+
   mkdir -p "$state"
   printf '%s\n' "$tailnet_name" > "$state/tailnet-name"
 
   for dir in "$claude_home/skills" "$HOME/.agents/skills" "$codex_home/skills" "$agy_home/config/skills" \
-    "$agy_home/skills" "$agy_home/antigravity-cli/skills"; do
+    "$agy_home/skills" "$agy_home/antigravity-cli/skills" "$pi_home/skills"; do
     if [[ -L "$dir" ]]; then
       archive "$dir"
       continue
@@ -330,17 +351,18 @@ configure_rex() {
   done
 
   if command -v rex >/dev/null 2>&1; then
-    rex skill setup --agent claude --agent codex --session-naming
+    rex skill setup --agent claude --agent codex --agent pi --session-naming
   else
     printf '%s\n' 'Rex CLI unavailable. Run this script again after installing Rex.' >&2
   fi
 }
 
-stow --dir "$dotfiles" --target "$HOME" --no-folding antigravity claude codex
+stow --dir "$dotfiles" --target "$HOME" --no-folding antigravity claude codex pi
 tailnet_name=$("$dotfiles/scripts/tailnet-name.sh")
 configure_antigravity
 configure_claude
 configure_codex
+configure_pi
 configure_rex
 
 # Machine-only agent settings, such as global MCP servers. This runs last, because the steps above

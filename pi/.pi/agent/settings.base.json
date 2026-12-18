@@ -1,0 +1,12 @@
+{
+  "$schema": "https://pi.dev/schemas/settings.schema.json",
+  "defaultThinkingLevel": "high",
+  "defaultTools": [
+    "+codemode"
+  ],
+  "theme": "system",
+  "tuiMode": "fullscreen",
+  "collapseChangelog": true,
+  "enableAnalytics": false,
+  "packages": []
+}

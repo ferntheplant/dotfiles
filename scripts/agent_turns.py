@@ -393,3 +393,20 @@ def codex_summary(thread):
         codex_rollout.cache_clear()
         return None
     return summary(ended, samples)
+
+
+def pi_summary(payload):
+    turn = payload.get('turn')
+    if not isinstance(turn, dict):
+        return None
+    ended = timestamp(turn.get('ended'))
+    if ended is None:
+        return None
+    samples = []
+    for item in turn.get('samples') or []:
+        if isinstance(item, (list, tuple)) and len(item) == 2:
+            tokens, duration = number(item[0]), number(item[1])
+            if tokens is not None and duration is not None and tokens > 0 and duration > 0:
+                samples.append((tokens, duration))
+    wait = number(turn.get('wait_seconds'))
+    return summary(ended, samples, wait if wait is not None and wait >= 0 else None)

@@ -220,7 +220,7 @@ fj repo units prs --help   # merge styles and other pull request settings
 
 ## Agents
 
-The coding agents are Claude Code (`claude`), Codex, and Antigravity CLI (`agy`).
+The coding agents are Claude Code (`claude`), Codex, Antigravity CLI (`agy`), and Pi (`pi`).
 The shared settings disable tips and feedback prompts.
 The global customizations provide Rex context, an agent identity for commits, and telemetry on
 machines with the trace helpers installed. The shared settings also set the default model,
@@ -231,10 +231,10 @@ name on each line. The installer moves every other global skill except Rex's.
 The gitignored `.work/setup-agents.sh` adds the agent settings of one machine, such as global MCP
 servers. `scripts/setup-agents.sh` runs it last when it exists.
 
-### Maintain the three harnesses
+### Maintain the four harnesses
 
 Edit the tracked settings and apply them together with [setup-agents.sh](scripts/setup-agents.sh).
-It links the three packages, merges their writable settings, and installs Rex. The full dotfiles
+It links the four packages, merges their writable settings, and installs Rex. The full dotfiles
 installer calls the same script. Keep project-specific overrides in the project that needs them.
 
 | Change | Files to review |
@@ -242,20 +242,21 @@ installer calls the same script. Keep project-specific overrides in the project 
 | Claude Code defaults | [Claude settings](claude/.claude/settings.base.json) |
 | Codex defaults and Git exceptions | [Codex config](codex/.codex/config.base.toml), [Git rules](codex/.codex/rules/dotfiles-git.rules) |
 | Antigravity defaults and compaction | [Antigravity settings](antigravity/.gemini/antigravity-cli/settings.base.json), [zsh environment](zsh/.zshrc) |
+| Pi defaults, Rex context, and footer | [Pi settings](pi/.pi/agent/settings.base.json), [Pi harness extension](pi/.pi/agent/extensions/dotfiles.ts) |
 | Hook events and commands | [setup-agents.sh](scripts/setup-agents.sh), [Claude and Codex hook definitions](scripts/agent-hooks.jq) |
 | Footer layout, quota, and turn timing | [Status line](scripts/agent_statusline.py), [turn timing](scripts/agent_turns.py) |
 
-When changing a preference shared by all three, review each harness's setting and how it applies.
+When changing a preference shared by the harnesses, review each harness's setting and how it applies.
 For example, a compaction threshold change belongs in both Claude and Codex configs and in the
 Antigravity environment variable. A footer layout change belongs in the shared renderer.
 
 1. For a version update, run `scripts/update --local --check`, then `scripts/update --local` from
-   the checkout. The update script upgrades Claude Code and Codex through Nanobrew and uses
+   the checkout. The update script upgrades Claude Code, Codex, and Pi through Nanobrew and uses
    `agy update` for Antigravity. The check skips Antigravity's updater.
 2. Run `scripts/setup-agents.sh` on each machine that runs the harnesses. Start new sessions in
    Rex, including a fresh zsh for `agy` so its compaction setting reaches the CLI.
-3. Check the installed versions with `claude --version`, `codex --version`, and `agy --version`.
-   Run `rex skill status` for the Claude and Codex integration. In Codex, review new or changed
+3. Check the installed versions with `claude --version`, `codex --version`, `agy --version`, and `pi --version`.
+   Run `rex skill status` for the Claude, Codex, and Pi integration. In Codex, review new or changed
    hooks in `/hooks` and check the selected footer provider in `/statusline`.
 4. Run a short turn in each harness. Check the footer's order and spacing, the end-of-turn row,
    and the expected sandbox mode. In `agy`, check that a completed text response shows wait and
@@ -280,10 +281,14 @@ Antigravity environment variable. A footer layout change belongs in the shared r
   skips its prompts, so `.zshrc` aliases `agy` to `agy --dangerously-skip-permissions`. Run
   `command agy` for a session with prompts.
 
+- **Pi** runs full screen with the `system` theme (following the terminal's palette), `codemode`
+  enabled (`+codemode`), and no third-party packages. A single dotfiles extension injects Rex
+  terminal context and the agent identity, tracks turn timing, and renders the shared status line.
+
 Rex installs the Claude skill in `~/.claude/skills/rex` and the shared skill in
-`~/.agents/skills/rex`, where Codex and Antigravity discover it. Antigravity's SessionStart
-hook reads Rex context and sets the agent identity. Claude and Codex also use SessionStart
-to set the identity.
+`~/.agents/skills/rex`, where Codex, Antigravity, and Pi discover it. Antigravity's SessionStart
+hook and Pi's dotfiles extension read Rex context and set the agent identity. Claude and Codex
+also use SessionStart to set the identity.
 
 The agent settings target auto-compaction at 490,000 tokens. Antigravity reads its limit from
 `AGY_CLI_AUTO_COMPACT_OVERRIDE` in the zsh configuration. Claude also compacts eligible idle
@@ -504,7 +509,7 @@ git diff   # review, then commit
 
 ## Update programs
 
-For the steps to reapply and verify the agent settings, see [Maintain the three harnesses](#maintain-the-three-harnesses).
+For the steps to reapply and verify the agent settings, see [Maintain the four harnesses](#maintain-the-four-harnesses).
 
 Run `update` to bring the programs that these dotfiles install up to date. Run `update --check` to
 see what would change, with no change made. It updates only the programs that you chose, and it
@@ -667,6 +672,7 @@ This list shows the command-line tools on the desktop Mac. The source column tel
 | libpq | nanobrew core | null |
 | mole | nanobrew core | null |
 | openssl@4 | nanobrew core | null |
+| pi-coding-agent | nanobrew core | `.pi/agent` |
 | pkgconf | nanobrew core | null |
 | ripgrep | nanobrew core | null |
 | starship | nanobrew core | `.config/starship` |
