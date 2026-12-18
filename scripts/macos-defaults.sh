@@ -9,7 +9,7 @@ set -euo pipefail
 defaults write -globalDomain NSStatusItemSpacing -int 4
 defaults write -globalDomain NSStatusItemSelectionPadding -int 2
 
-# Mission Control: "Displays have separate Spaces" on. Paneru does not start without it.
+# Mission Control: "Displays have separate Spaces" on for independent display Spaces.
 # macOS reads this at login.
 defaults write com.apple.spaces spans-displays -bool false
 

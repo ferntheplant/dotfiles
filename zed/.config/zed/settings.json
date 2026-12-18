@@ -7,6 +7,10 @@
 // custom settings, run `zed: open default settings` from the
 // command palette (cmd-shift-p / ctrl-shift-p)
 {
+  "diff_view_style": "unified",
+  "git": {
+    "diff_base": "head"
+  },
   "ssh_connections": [
     {
       "host": "dev-golden-fern.exe.xyz",
@@ -20,6 +24,50 @@
         {
           "paths": [
             "/home/exedev/workspace/repo/./"
+          ]
+        }
+      ]
+    },
+    {
+      "host": "pillar-macbook",
+      "args": [],
+      "projects": [
+        {
+          "paths": [
+            "/Users/fjorn/pillar/Corinthian-worktrees"
+          ]
+        },
+        {
+          "paths": [
+            "/Users/fjorn/pillar/Corinthian-worktrees/consumer-docs"
+          ]
+        },
+        {
+          "paths": [
+            "/Users/fjorn/pillar/Corinthian-worktrees/main"
+          ]
+        },
+        {
+          "paths": [
+            "/Users/fjorn/pillar/Corinthian-worktrees/ontology-objects"
+          ]
+        }
+      ]
+    },
+    {
+      "host": "localhost",
+      "username": "fjorn",
+      "port": 2222,
+      "args": [],
+      "projects": [
+        {
+          "paths": [
+            "/Users/fjorn/pillar/Corinthian-worktrees/fern-human-docs"
+          ]
+        },
+        {
+          "paths": [
+            "/Users/fjorn/pillar/Corinthian-worktrees/main"
           ]
         }
       ]
@@ -50,6 +98,9 @@
     "show": "never"
   },
   "gutter": {
+    "git_gutter_width": {
+      "custom": 10.0
+    },
     "breakpoints": false,
     "runnables": false
   },

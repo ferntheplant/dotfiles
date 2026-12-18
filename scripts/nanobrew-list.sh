@@ -63,7 +63,14 @@ listed_lines() {
 	local files=("$dotfiles/.Nanobrewfile")
 	[[ "$profile" == "desktop" || "$profile" == "work" ]] && files+=("$dotfiles/.Nanobrewfile.desktop")
 	[[ -f "$dotfiles/.work/Nanobrewfile" ]] && files+=("$dotfiles/.work/Nanobrewfile")
-	grep -h -E '^(brew|cask|mas) "' "${files[@]}"
+	# The anomaly-spaceman cask requires Apple silicon and macOS 14 or later.
+	local supports_spaceman=false
+	if [[ "$(uname -m)" == "arm64" && "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ]]; then
+		supports_spaceman=true
+	fi
+	awk -v spaceman="$supports_spaceman" '
+		/^(brew|cask|mas) "/ && ($0 != "cask \"anomaly-spaceman\"" || spaceman == "true")
+	' "${files[@]}"
 }
 
 # Keep a line when the skip file names neither its full name nor its short name.

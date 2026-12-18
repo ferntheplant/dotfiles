@@ -8,7 +8,7 @@ The gitignored `.work/profile` file selects what a machine gets. A machine witho
 | Profile | Packages | Stow packages |
 | --- | --- | --- |
 | `desktop` | `.Nanobrewfile`, `.Nanobrewfile.desktop`, Kiri, Mitos, fx, and agy | all of them |
-| `server` (a Mac server) | `.Nanobrewfile`, Kiri, Mitos, fx, and agy | all except kanata, librewolf, paneru, and zed |
+| `server` (a Mac server) | `.Nanobrewfile`, Kiri, Mitos, fx, and agy | all except kanata, librewolf, and zed |
 | `infra` (a Linux server) | `.Nanobrewfile` without the casks and the macOS-only formulas | as `server`, with the agent packages, ghostty, and kvm-pilot skipped |
 | `work` (the Pillar laptop) | as `desktop` | all of them |
 
@@ -164,18 +164,19 @@ It installs agent-browser on the Linux server, but the installer does not config
    - link the 1Password native messaging files from
      `~/Library/Application Support/Mozilla/NativeMessagingHosts` into
      `~/Library/Application Support/librewolf/NativeMessagingHosts`
-8. Launch the apps that add themselves to the login items: Hidden Bar, Pandan, Handy,
-   Syncthing, Tinycast, and Vorssaint. Run `paneru install` to add the Paneru launch agent, then
-   `paneru start`, and give Paneru Accessibility access when macOS asks. Paneru stops with an
-   error until "Displays have separate Spaces" is on; `scripts/macos-defaults.sh` turns it on, and
-   it applies after step 12.
+8. Launch Hidden Bar, Pandan, Handy, Syncthing, Tinycast, and Vorssaint so they can add their
+   login items. On Apple silicon with macOS 14 or later, open Spaceman, grant the permission
+   requested in its setup tour, and choose Start Tiling. Enable Launch at Login in the tour
+   or from the Spaceman menu bar item.
+   [Spaceman setup](https://github.com/anomalyco/spaceman#first-open)
 9. Set up Tinycast: Settings > Backup > Import, and pick `tinycast/settings.tinycast`. It restores
    the settings, hotkeys (Cmd+Space), quicklinks, and the custom commands that run
    `tinycast/commands`, with Show confirmation on. `tinycast/quicklinks.json` is a readable copy of
-   the quicklinks; do not import it too, or the quicklinks appear twice.
+   the quicklinks; do not import it too, or the quicklinks appear twice. For the Spaceman
+   scratchpad, see [Spaceman setup for existing Macs](#spaceman-setup-for-existing-macs).
 10. Set up Vorssaint: Settings > Backup > Import settings…, and pick `vorssaint/settings.plist`.
-    Vorssaint restarts with the CPU temperature readout, Fan Control, and Keep Awake. Tinycast and
-    Paneru do the launcher, clipboard, and window jobs.
+    Vorssaint restarts with the CPU temperature readout, Fan Control, and Keep Awake. Tinycast
+    handles the launcher and clipboard. Spaceman manages windows.
 11. Set up Sill. `scripts/macos-defaults.sh` already turned on Remote Access.
     - open Sill, and allow Screen Recording, Accessibility, and Local Network when macOS asks
     - in Sill's Settings > General, turn on Launch at login
@@ -394,16 +395,18 @@ the host name. Claude also exports `AGENT_IDENTITY` for its shell commands.
 
 | Layer | Keys |
 | --- | --- |
-| macOS | System shortcuts, such as `Cmd+Tab` to switch apps |
-| Paneru | `Meh` (`Ctrl+Option+Shift`) and `Hyper` (`Meh+Cmd`), with the existing Kanata key |
+| macOS | System shortcuts |
+| Spaceman | `Meh` (`Ctrl+Option+Shift`), `Hyper` (`Meh+Cmd`), and `Cmd+Tab` for the Desk Switcher |
 | Rex and Ghostty | `Cmd` shortcuts for panes, tabs, and terminal scrollback |
 | zsh, Claude Code, Codex, Antigravity, and Mitos | `Ctrl`, `Alt` (`Option` on Mac), and app-specific sequences |
 
 Rex and Ghostty use `Cmd+Ctrl+h/j/k/l` to focus panes. Use `Cmd+Shift+[` or
 `Cmd+Shift+]` to switch their tabs. Rex uses `Cmd+Ctrl+Up/Down` to move a tab.
-`Cmd+Option+Shift+F` opens a floating Rex pane. In Paneru, `Meh+1` through `Meh+9` focus
-columns on the active display. `Hyper+1` moves a window to the first column. `Meh+Tab`
-focuses the other display, and `Hyper+Tab` moves a window there.
+`Cmd+Option+Shift+F` opens a floating Rex pane. In Spaceman, `Meh+1–4` and `Meh+QWER` switch
+to LibreWolf, Rex, Linear, and Chats. Slack and Beeper share Chats, and Rex uses the secondary
+display when attached. Unfamiliar windows such as Zed start floating. Send the focused window
+to a holding workspace with `Hyper+5–9` and visit it with `Option+5–9`. `Meh+/` toggles the
+workspace fullscreen layout and `Option+Shift+B` balances the split.
 `Ctrl+Tab` reaches the terminal app.
 `Alt+Left/Right` reaches the terminal app too. zsh uses those keys to move by word.
 
@@ -412,6 +415,21 @@ Claude Code uses `Ctrl+L` to redraw and `Ctrl+Shift+C` to copy a selection in it
 Rex loads `init.lua` from the server that owns the session. Sync these dotfiles on each Rex
 server. Run `rex config reload` on that server. Keep the Rex client's Option key set to send
 Alt. macOS can still take global shortcuts, such as `Ctrl+Left/Right` for Spaces if enabled.
+
+### Spaceman setup for existing Macs
+
+If Paneru is installed, run `paneru uninstall` to remove its launch agent, then
+`nb remove paneru` to remove the formula. Quit any other window manager before starting Spaceman.
+Run `scripts/install.sh` to install the desktop cask and seed Spaceman's config, then open Spaceman
+and complete its setup tour. The installer seeds
+`~/Library/Application Support/Spaceman/config.toml` only when there is no config there.
+On a Mac with an existing Spaceman config, merge the settings you want from
+[`spaceman/config.toml`](spaceman/config.toml).
+
+In Tinycast, use Settings > Commands > Import Raycast Scripts to import `tinycast/commands`.
+Set `Meh+\` on **Spaceman Scratchpad Show or Hide** and `Hyper+\` on
+**Spaceman Scratchpad Move Window**. Disable confirmation and output for both. Tinycast
+imports the commands, and its shortcut recorder assigns the keys.
 
 ## Rex resume
 
@@ -671,7 +689,6 @@ This list shows the command-line tools on the desktop Mac. The source column tel
 | docker-credential-helper | nanobrew desktop | null |
 | kanata | nanobrew desktop | `.config/kanata` |
 | mas | nanobrew desktop | null |
-| paneru | nanobrew desktop | `.config/paneru/paneru.toml` |
 | chromedriver | nanobrew desktop | null |
 | font-monaspace | nanobrew desktop | null |
 | agent-browser | mise | null |
@@ -721,6 +738,7 @@ This list shows the apps on the desktop Mac. The source column tells you how to 
 | Kiri | Kiri installer | See [Kiri](#kiri) | yes |
 | librewolf | nanobrew | `.librewolf/librewolf.overrides.cfg`, `dotfiles/librewolf` | |
 | sill | nanobrew (`saffsanity/sill` tap) | `scripts/macos-defaults.sh` | yes |
+| Spaceman | nanobrew desktop (`anomaly-spaceman`) | `dotfiles/spaceman/config.toml` via `scripts/install.sh` | yes |
 | spotify | nanobrew | null | |
 | syncthing-app | nanobrew | null | |
 | t3-code | nanobrew | `dotfiles/t3` via `scripts/t3-settings.sh` | |

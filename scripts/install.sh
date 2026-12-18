@@ -32,9 +32,9 @@ desktop=false
 [[ "$profile" = "desktop" || "$profile" = "work" ]] && desktop=true
 
 # Directories that are not stow packages
-IGNORE_LIST=("handy" "node_modules" "t3" "themes" "tinycast" "vorssaint")
+IGNORE_LIST=("handy" "node_modules" "spaceman" "t3" "themes" "tinycast" "vorssaint")
 # Packages for apps that the server and infra profiles do not install
-DESKTOP_ONLY=("kanata" "librewolf" "paneru" "zed")
+DESKTOP_ONLY=("kanata" "librewolf" "zed")
 # Packages for agents, which the infra profile does not install
 AGENT_PACKAGES=("antigravity" "claude" "codex")
 AGENT_ONLY=("${AGENT_PACKAGES[@]}" "fx" "kvm-pilot")
@@ -121,6 +121,12 @@ fi
 
 # Desktop apps: macOS, Hidden Bar, and Sill defaults, Handy settings
 if [[ "$desktop" = true ]]; then
+	# Spaceman edits this file from its Settings UI. Seed a writable copy on first setup.
+	spaceman_dir="$HOME/Library/Application Support/Spaceman"
+	if [[ ! -e "$spaceman_dir/config.toml" && ! -L "$spaceman_dir/config.toml" ]]; then
+		mkdir -p "$spaceman_dir"
+		cp -n "$fixed_location/spaceman/config.toml" "$spaceman_dir/config.toml"
+	fi
 	"$fixed_location/scripts/macos-defaults.sh"
 	"$fixed_location/scripts/handy-settings.sh" import
 fi

@@ -1,0 +1,79 @@
+version = 1
+
+[settings]
+float_new_windows = true
+mouse_follows_focus = "display"
+trackpad_swipe = false
+hud = false
+menu_bar_icon = "compact"
+
+[labs]
+command_tab = true
+focus_border = true
+focus_follows_mouse = true
+window_overlay = true
+scratchpad = true
+activity = true
+
+[shortcuts.bindings]
+"ctrl+alt+shift+cmd+5" = "move 5"
+"ctrl+alt+shift+cmd+6" = "move 6"
+"ctrl+alt+shift+cmd+7" = "move 7"
+"ctrl+alt+shift+cmd+8" = "move 8"
+"ctrl+alt+shift+cmd+9" = "move 9"
+"ctrl+alt+shift+1" = "switch 1"
+"ctrl+alt+shift+q" = "switch 1"
+"ctrl+alt+shift+2" = "switch 2"
+"ctrl+alt+shift+w" = "switch 2"
+"ctrl+alt+shift+3" = "switch 3"
+"ctrl+alt+shift+e" = "switch 3"
+"ctrl+alt+shift+4" = "switch 4"
+"ctrl+alt+shift+r" = "switch 4"
+"ctrl+alt+shift+/" = "fullscreen"
+"alt+shift+b" = "balance"
+
+[[workspaces]]
+workspace = 1
+monitor = "main"
+
+[[workspaces]]
+workspace = 2
+monitor = "secondary"
+
+[[workspaces]]
+workspace = 3
+monitor = "main"
+
+[[workspaces]]
+workspace = 4
+monitor = "main"
+
+[[rules]]
+bundle_id = "net.librewolf.librewolf"
+action = "route"
+workspace = 1
+windows = "all"
+
+[[rules]]
+bundle_id = "com.superlogical.rex"
+action = "route"
+workspace = 2
+windows = "all"
+
+[[rules]]
+bundle_id = "com.linear"
+action = "route"
+workspace = 3
+windows = "all"
+
+[[rules]]
+bundle_id = "com.tinyspeck.slackmacgap"
+action = "route"
+workspace = 4
+windows = "all"
+
+[[rules]]
+bundle_id = "com.automattic.beeper.desktop"
+action = "route"
+workspace = 4
+windows = "all"
