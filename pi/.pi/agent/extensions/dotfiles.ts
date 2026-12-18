@@ -56,7 +56,7 @@ async function readTailnetHost(): Promise<string> {
 
 async function readRexContext(): Promise<string> {
 	if (!process.env.REX_SESSION && !process.env.REX_BLOCK) return "";
-	return runCommand("rex", ["__internal", "session-start", "--agent", "pi"], 5000);
+	return runCommand("rex", ["__internal", "session-start", "--agent", "pi", "--feature-session-naming=false"], 5000);
 }
 
 function renderStatusline(payload: string): Promise<string[] | null> {

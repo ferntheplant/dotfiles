@@ -258,7 +258,7 @@ PY
   # Keep Rex and trace hooks at stable indices so Codex can reuse its trust records.
   hooks_target="$codex_home/hooks.json"
   current=$(read_json "$hooks_target")
-  rex_command="/bin/sh -c 'rex __internal session-start --agent codex 2>/dev/null || true'"
+  rex_command="/bin/sh -c 'rex __internal session-start --agent codex --feature-session-naming=false 2>/dev/null || true'"
   printf -v identity_command '%q' "$codex_home/hooks/agent-identity.sh"
 
   merged=$(jq -n -L "$dotfiles/scripts" --argjson current "$current" --arg rex "$rex_command" \
@@ -351,7 +351,7 @@ configure_rex() {
   done
 
   if command -v rex >/dev/null 2>&1; then
-    rex skill setup --agent claude --agent codex --agent pi --session-naming
+    rex skill setup --agent claude --agent codex --agent pi --session-naming=false
   else
     printf '%s\n' 'Rex CLI unavailable. Run this script again after installing Rex.' >&2
   fi

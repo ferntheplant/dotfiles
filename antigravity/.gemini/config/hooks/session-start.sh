@@ -9,7 +9,7 @@ messages=()
 
 # 1. Rex terminal context (when running in a Rex pane)
 if [[ -n "${REX_SESSION:-}" || -n "${REX_BLOCK:-}" ]] && command -v rex >/dev/null 2>&1; then
-  rex_ctx=$(rex __internal session-start --agent agy 2>/dev/null || true)
+  rex_ctx=$(rex __internal session-start --agent agy --feature-session-naming=false 2>/dev/null || true)
   [[ -n "$rex_ctx" ]] && messages+=("$rex_ctx")
 fi
 
