@@ -8,7 +8,7 @@ set -euo pipefail
 # The profile in the gitignored ~/dotfiles/.work/profile selects the packages:
 #   desktop (default)  every package
 #   server             no packages for desktop-only apps (a Mac server)
-#   infra              as server, and no agent config: no Antigravity, Claude Code, Codex, Pi, T3 Code, or skills
+#   infra              as server, and no agent config: no Antigravity, Claude Code, Codex, Pi, or skills
 #                      (a Linux server that runs services; agents reach it through Rex)
 #   work               as desktop (the Pillar laptop)
 # On Linux, the packages in MACOS_ONLY are skipped too. A package that the profile skips is
@@ -32,7 +32,7 @@ desktop=false
 [[ "$profile" = "desktop" || "$profile" = "work" ]] && desktop=true
 
 # Directories that are not stow packages
-IGNORE_LIST=("handy" "node_modules" "spaceman" "t3" "themes" "tinycast" "vorssaint")
+IGNORE_LIST=("handy" "node_modules" "spaceman" "themes" "tinycast" "vorssaint")
 # Packages for apps that the server and infra profiles do not install
 DESKTOP_ONLY=("kanata" "librewolf" "zed")
 # Packages for agents, which the infra profile does not install
@@ -110,7 +110,6 @@ fi
 # Install the agent packages, settings, and Rex integration.
 if [[ "$profile" != "infra" ]]; then
 	"$fixed_location/scripts/setup-agents.sh"
-	"$fixed_location/scripts/t3-settings.sh"
 fi
 
 # Stow links the mise config before mise can read the list of tools.
