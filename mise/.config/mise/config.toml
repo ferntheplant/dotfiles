@@ -30,8 +30,8 @@ just = "latest"
 "npm:typescript-language-server" = { version = "latest", depends = ["node"], postinstall = { run = "npm install --prefix \"$MISE_TOOL_INSTALL_PATH\" --omit=dev --ignore-scripts --no-fund --no-audit typescript@6.0.3", when = "always" } }
 shellcheck = "latest"
 yq = "latest"
-# Nanobrew installs mddog on macOS. Use the Linux releases from GitHub on Linux.
-"github:qu8n/mddog" = { version = "latest", os = ["linux"] }
+# mddog (mdd) comes from its GitHub releases on every OS. Its nanobrew tap formula does not resolve.
+"github:qu8n/mddog" = "latest"
 
 [settings]
 activate_aggressive = true

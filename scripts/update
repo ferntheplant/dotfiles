@@ -5,7 +5,7 @@
 #   update --check      change nothing: say what would change
 #   update --local      this machine only (a host runs this form when another Mac updates it)
 #
-# A formula from a tap (leaf, mddog, sill) is never upgraded here, because nanobrew
+# A formula from a tap (leaf, sill) is never upgraded here, because nanobrew
 # looks it up in the core registry and can offer an unrelated package. The summary names it.
 # It updates only the programs that you chose, not the packages that they pull in:
 #   - nanobrew formulas and casks that .Nanobrewfile, .Nanobrewfile.desktop, and

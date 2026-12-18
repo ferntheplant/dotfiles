@@ -7,7 +7,7 @@ set -euo pipefail
 #   .Nanobrewfile.desktop   desktop packages and the mas lines, for the desktop and work profiles
 #   .work/Nanobrewfile      packages for this machine only (gitignored; macOS only)
 # The gitignored .work/nanobrew-skip names the packages that this machine does not install. Write
-# one name on each line: a full name (qu8n/tap/mddog), a short name (mddog), a
+# one name on each line: a full name (deepanshumishraa/tap/leaf), a short name (leaf), a
 # Mac App Store app name (Tailscale), or an installer in install-packages.sh (agy, fx, kiri, mitos).
 # A "#" starts a comment.
 #
@@ -27,10 +27,9 @@ profile="$(cat "$dotfiles/.work/profile" 2>/dev/null || echo desktop)"
 skip_file="$dotfiles/.work/nanobrew-skip"
 
 # Formulas to skip on Linux:
-#   mddog        mise installs the Linux release from GitHub
 #   mole         has no Linux build
 #   stow         the bottle does not find its Perl modules after relocation; apt installs stow
-MACOS_ONLY=("mddog" "mole" "stow")
+MACOS_ONLY=("mole" "stow")
 # Linux-only dependencies of .Nanobrewfile formulas. Nanobrew installs the dependencies that
 # Homebrew lists for macOS only, so it skips these:
 #   alsa-lib, libxcb  ffmpeg

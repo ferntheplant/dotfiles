@@ -38,7 +38,7 @@ You edit the package lists by hand. No script writes them:
 - `.work/Nanobrewfile` (gitignored): packages for this machine only, such as the Pillar apps
 
 The gitignored `.work/nanobrew-skip` names the packages that a machine does not install, one name on
-each line. A name can be a full name (`qu8n/tap/mddog`), a short name (`mddog`), a
+each line. A name can be a full name (`deepanshumishraa/tap/leaf`), a short name (`leaf`), a
 Mac App Store app name, or an installer in `scripts/install-packages.sh` (`agy`, `fx`, `kiri`, or
 `mitos`).
 `scripts/nanobrew-list.sh` prints the packages for this machine, and `install-packages.sh` installs
@@ -85,7 +85,6 @@ in the same private repo as the Mac server's. Nanobrew installs the Linux builds
 - `1password-cli` (a cask): 1Password's apt repo, from the host setup
 - `claude-code` (a cask): none, because agents do not run on the Linux server
 - `stow`: apt
-- `mddog`: mise
 - `mole`: none, because it is a macOS app
 
 1. Install zsh, stow, and a C compiler, make zsh the login shell, and install nanobrew. mise
@@ -523,11 +522,10 @@ the restart ends every session: the summary prints `rex-restart.sh --update HOST
 another Mac. It never writes into this repo.
 
 The end of each run is a summary with one line for each family, and the steps that are left for you.
-`update` exits 1 when a family failed. A warning does not change the exit code. Two warnings stay
-until upstream fixes them:
+`update` exits 1 when a family failed. A warning does not change the exit code. One warning stays
+until upstream fixes it:
 
-- nanobrew cannot check `mddog` (nanobrew issue 549, a tap formula with a Git tag).
-- A formula from a tap (`leaf`, `mddog`, `sill`) is never upgraded. nanobrew looks it up
+- A formula from a tap (`leaf`, `sill`) is never upgraded. nanobrew looks it up
   by its short name in the core registry, and it once replaced the tap `leaf` with an unrelated core
   formula that has the same name. Upgrade a tap formula by hand and check `nb list --versions` after.
 
@@ -666,7 +664,6 @@ This list shows the command-line tools on the desktop Mac. The source column tel
 | leaf | nanobrew (`deepanshumishraa/tap` tap) | `.config/leaf/config.toml` |
 | less | nanobrew core | null |
 | libpq | nanobrew core | null |
-| mddog (`mdd`) | nanobrew (`qu8n/tap` tap) on macOS, mise on Linux | `.config/mddog`, Rosé Pine Moon |
 | mole | nanobrew core | null |
 | openssl@4 | nanobrew core | null |
 | pkgconf | nanobrew core | null |
@@ -699,6 +696,7 @@ This list shows the command-line tools on the desktop Mac. The source column tel
 | go | mise | `.config/mise/config.toml` |
 | just | mise | null |
 | kvm-pilot | mise (pypi) | `.config/kvm-pilot/config.toml`; see [KVM](#kvm) |
+| mddog (`mdd`) | mise (GitHub releases) | `.config/mddog`, Rosé Pine Moon |
 | node | mise | `.config/mise/config.toml` |
 | oxfmt, oxlint | mise (npm) | null |
 | pnpm | mise | `.config/mise/config.toml` |
