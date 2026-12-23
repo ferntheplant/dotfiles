@@ -34,6 +34,7 @@ USER_CONFIG_DIR="${HOME}/.config/kanata"
 ROOT_CONFIG_DIR="/etc/kanata"
 PLIST_DIR="/Library/LaunchDaemons"
 TMPDIR_CLEANUP=""
+KARABINER_VHID_PKG=""
 
 cleanup() {
   if [[ -n "${TMPDIR_CLEANUP}" && -d "${TMPDIR_CLEANUP}" ]]; then
@@ -167,7 +168,7 @@ check_drift() {
   return 0
 }
 
-install_karabiner_vhid() {
+prepare_karabiner_vhid_pkg() {
   local installed_ver
   installed_ver="$(installed_vhid_version)"
 
@@ -176,14 +177,7 @@ install_karabiner_vhid() {
     return 0
   fi
 
-  say "Installing Karabiner-DriverKit-VirtualHIDDevice ${KARABINER_VHID_VERSION} (currently: ${installed_ver:-none})..."
-
-  # Stop any running VHID daemon before replacing the package.
-  sudo launchctl bootout "system/${KARABINER_PLIST_LABEL}" >/dev/null 2>&1 || true
-  local legacy
-  for legacy in "${LEGACY_KARABINER_PLISTS[@]}"; do
-    sudo launchctl bootout system "${legacy}" >/dev/null 2>&1 || true
-  done
+  say "Downloading Karabiner-DriverKit-VirtualHIDDevice ${KARABINER_VHID_VERSION} (currently: ${installed_ver:-none})..."
 
   local pkg_path actual_sha256
   TMPDIR_CLEANUP="$(mktemp -d)"
@@ -198,8 +192,26 @@ Expected: ${KARABINER_VHID_SHA256}
 Actual:   ${actual_sha256}"
   fi
 
-  sudo installer -pkg "${pkg_path}" -target /
+  KARABINER_VHID_PKG="${pkg_path}"
+}
 
+install_karabiner_vhid() {
+  if [[ -z "${KARABINER_VHID_PKG}" ]]; then
+    return 0
+  fi
+
+  say "Installing Karabiner-DriverKit-VirtualHIDDevice ${KARABINER_VHID_VERSION}..."
+
+  # Stop any running VHID daemon immediately before replacing the package.
+  sudo launchctl bootout "system/${KARABINER_PLIST_LABEL}" >/dev/null 2>&1 || true
+  local legacy
+  for legacy in "${LEGACY_KARABINER_PLISTS[@]}"; do
+    sudo launchctl bootout system "${legacy}" >/dev/null 2>&1 || true
+  done
+
+  sudo installer -pkg "${KARABINER_VHID_PKG}" -target /
+
+  local installed_ver
   installed_ver="$(installed_vhid_version)"
   if [[ "${installed_ver}" != "${KARABINER_VHID_VERSION}" ]]; then
     die "Expected Karabiner-DriverKit-VirtualHIDDevice ${KARABINER_VHID_VERSION} after install, found ${installed_ver:-none}"
@@ -372,6 +384,9 @@ if ${CHECK_ONLY}; then
 fi
 
 say "Using kanata at: ${KANATA_BIN} ($("${KANATA_BIN}" --version 2>/dev/null || echo unknown))"
+
+# Download and SHA-256 verify the Karabiner DriverKit package (if needed) before stopping any daemons.
+prepare_karabiner_vhid_pkg
 
 # Prompt for sudo once up front.
 sudo -v
