@@ -90,7 +90,7 @@ export default {
 
     return [
       {
-        path: `zsh/.zsh/${stemUs}-zsh-syntax-highlighting.zsh`,
+        path: `zsh/${stemUs}-zsh-syntax-highlighting.zsh`,
         content: `${header('#')}
 
 typeset -gA ZSH_HIGHLIGHT_STYLES
@@ -99,7 +99,7 @@ ${Object.entries(s).map(([k, v]) => `ZSH_HIGHLIGHT_STYLES[${k}]="${v}"`).join('\
 `,
       },
       {
-        path: `zsh/.zsh/${stemUs}-fzf.zsh`,
+        path: `zsh/${stemUs}-fzf.zsh`,
         content: `${header('#')}
 
 export FZF_DEFAULT_OPTS="

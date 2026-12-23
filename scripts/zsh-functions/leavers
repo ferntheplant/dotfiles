@@ -1,13 +1,13 @@
 # Save the Handy and Rex app settings of this machine into ~/dotfiles, so a commit can include
-# them (scripts/handy-settings.sh and scripts/rex-settings.sh). Then compare the package lists with
-# the packages that nanobrew installed here (scripts/nanobrew-list.sh --check). You edit the package
-# lists by hand, so this only reports a difference. It changes files only. It does not commit or push.
+# them (scripts/handy-settings.sh and scripts/rex-settings.sh). Then show the current state of
+# declared bootstrap packages (`mise bootstrap packages status`). It changes files only; it does
+# not commit or push.
 #
-#   leave-machine           write the settings files, and report package differences
+#   leave-machine           write the settings files, and report package status
 #   leave-machine --check   write nothing; fail when a settings file is out of date (the pre-commit
 #                           hook runs this). Package differences do not stop a commit.
 #
-# The server and infra profiles own no shared files, so both forms do nothing there.
+# The server, infra, and cubby profiles own no shared desktop files, so both forms do nothing there.
 leave-machine() {
     local check=false
     case "${1:-}" in
@@ -17,8 +17,9 @@ leave-machine() {
     esac
 
     local dotfiles="${LEAVE_DOTFILES:-$HOME/dotfiles}"
-    if [[ "$(cat "$dotfiles/.work/profile" 2>/dev/null)" == (server|infra) ]]; then
-        $check || echo "❌ leave-machine writes the shared files; do not run it on the server or infra profile"
+    local miserc="$HOME/.config/mise/miserc.toml"
+    if [[ -r "$miserc" ]] && grep -qE '"(server|infra|cubby)"|'\''(server|infra|cubby)'\''' "$miserc"; then
+        $check || echo "❌ leave-machine writes the shared desktop files; do not run it on server, infra, or cubby"
         $check
         return
     fi
@@ -57,7 +58,7 @@ leave-machine() {
     }
     $has_handy && scripts/handy-settings.sh export
     $has_rex && scripts/rex-settings.sh export
-    echo "🔍 Package lists (edit them by hand):"
-    scripts/nanobrew-list.sh --check
+    echo "🔍 Bootstrap packages:"
+    mise bootstrap packages status
     echo "✅ Done. Review with git diff, then commit."
 }

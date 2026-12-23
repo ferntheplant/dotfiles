@@ -89,7 +89,7 @@ export default {
     const palette = Object.entries(PALETTE_KEYS).map(([k, role]) => `${k} = "${p[role]}"`).join('\n')
 
     return [{
-      path: `mitos/.config/mitos/themes/${stemUs}.toml`,
+      path: `mitos/themes/${stemUs}.toml`,
       content: `${header('#')}
 
 # --- syntax ---------------------------------------------------------------

@@ -114,11 +114,11 @@ if [[ ! -d "${USER_CONFIG_DIR}" ]]; then
 Make sure your dotfiles install ran first."
 fi
 
-# --- Install Kanata ---
-say "Installing kanata via Homebrew..."
-brew install kanata >/dev/null 2>&1 || brew upgrade kanata
-
-KANATA_BIN="$(command -v kanata)"
+# --- Locate Kanata (installed by mise bootstrap) ---
+KANATA_BIN="$(command -v kanata || echo /opt/homebrew/bin/kanata)"
+if [[ ! -x "${KANATA_BIN}" ]]; then
+  die "kanata not found; run 'mise bootstrap' first."
+fi
 say "Using kanata at: ${KANATA_BIN}"
 
 # --- Install daemons for each config file ---

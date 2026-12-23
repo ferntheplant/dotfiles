@@ -49,8 +49,8 @@ VERSIONS="$HOME/Library/Application Support/com.superlogical.rex/RexServer/Versi
 
 rex() { "$VERSIONS/Current/Rex Server.app/Contents/MacOS/rex" --autostart=false "$@"; }
 # This machine's Tailscale machine name, like scripts/tailnet-name.sh. The ssh PATH is short, so add
-# the nanobrew prefix for jq. Without Tailscale, use the lowercase local host name.
-PATH="/opt/nanobrew/prefix/bin:$PATH"
+# /opt/homebrew/bin and mise shims for jq/tailscale. Without Tailscale, use the local host name.
+PATH="/opt/homebrew/bin:$HOME/.local/share/mise/shims:$HOME/.local/bin:$PATH"
 machine_name() {
 	local cli name
 	for cli in tailscale /Applications/Tailscale.app/Contents/MacOS/Tailscale; do

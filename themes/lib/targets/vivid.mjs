@@ -10,7 +10,7 @@ export default {
   files(p, { stem, header }) {
     const c = hex => `"${hex.slice(1)}"`
     return [{
-      path: `vivid/.config/vivid/themes/${stem}.yml`,
+      path: `vivid/themes/${stem}.yml`,
       content: `${header('#')}
 
 colors:

@@ -54,7 +54,7 @@ ${dict(settings, '\t\t\t\t')}
     }).filter(Boolean)
 
     return [{
-      path: `bat/.config/bat/themes/${stem}.tmTheme`,
+      path: `bat/themes/${stem}.tmTheme`,
       content: `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- ${xml(headerText)} -->

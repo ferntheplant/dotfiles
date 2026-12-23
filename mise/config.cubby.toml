@@ -1,0 +1,16 @@
+# Cubby worker & remote Linux SSH VM sub-profile (`MISE_ENV=cubby`).
+#
+# Layers on top of `mise/config.toml` (universal shell & CLI tools) with zero Homebrew,
+# zero heavy language runtimes, and without touching the agent harnesses, gh/fj,
+# or Rex binaries that cubby's golden image manages.
+
+[bootstrap.packages]
+"apt:zsh" = { version = "latest", os = "linux" }
+# Required at runtime by the Linux build of `github:DeepanshuMishraa/leaf`.
+"apt:libasound2t64" = { version = "latest", os = "linux" }
+
+[bootstrap.user]
+login_shell = "/usr/bin/zsh"
+
+[dotfiles]
+"~/.config/mise/config.cubby.toml" = { source = "~/dotfiles/mise/config.cubby.toml", mode = "symlink" }

@@ -1,0 +1,59 @@
+# Shared macOS desktop apps, dotfiles, and defaults (`MISE_ENV=desktop`).
+#
+# Enabled on personal-macbook and pillar-macbook.
+
+[tools]
+docker-compose = "latest"
+
+[bootstrap.packages]
+"brew:docker" = { version = "latest", os = "macos" }
+"brew:docker-buildx" = { version = "latest", os = "macos" }
+"brew:docker-completion" = { version = "latest", os = "macos" }
+"brew:docker-credential-helper" = { version = "latest", os = "macos" }
+"brew:kanata" = { version = "latest", os = "macos" }
+# Must live in [bootstrap.packages] (Step 2), not [tools] (Step 7), so `mas:` entries below work on a fresh Mac.
+"brew:mas" = { version = "latest", os = "macos" }
+
+"brew-cask:1password" = { version = "latest", os = "macos" }
+"brew-cask:agentsview" = { version = "latest", os = "macos" }
+"brew-cask:anomaly-spaceman" = { version = "latest", os = "macos/arm64" }
+"brew-cask:beeper" = { version = "latest", os = "macos" }
+"brew-cask:chromedriver" = { version = "latest", os = "macos" }
+"brew-cask:font-monaspace" = { version = "latest", os = "macos" }
+"brew-cask:ghostty" = { version = "latest", os = "macos" }
+"brew-cask:handy" = { version = "latest", os = "macos" }
+"brew-cask:hiddenbar" = { version = "latest", os = "macos" }
+"brew-cask:librewolf" = { version = "latest", os = "macos" }
+"brew-cask:saffsanity/sill/sill" = { version = "latest", os = "macos" }
+"brew-cask:spotify" = { version = "latest", os = "macos" }
+"brew-cask:syncthing-app" = { version = "latest", os = "macos" }
+"brew-cask:tinycast" = { version = "latest", os = "macos" }
+"brew-cask:vorssaint" = { version = "latest", os = "macos" }
+"brew-cask:zed" = { version = "latest", os = "macos" }
+"brew-cask:zoom" = { version = "latest", os = "macos" }
+
+# Mac App Store apps shared by both personal and work laptops.
+"mas:1569600264" = { version = "latest", os = "macos" } # Pandan
+"mas:497799835" = { version = "latest", os = "macos" }  # Xcode
+
+[dotfiles]
+"~/.config/mise/config.desktop.toml" = { source = "~/dotfiles/mise/config.desktop.toml", mode = "symlink" }
+"~/.config/ghostty" = { source = "~/dotfiles/ghostty", mode = "symlink-each" }
+"~/.config/kanata" = { source = "~/dotfiles/kanata", mode = "symlink-each" }
+"~/.librewolf/librewolf.overrides.cfg" = { source = "~/dotfiles/librewolf/librewolf.overrides.cfg", mode = "symlink" }
+"~/.config/zed" = { source = "~/dotfiles/zed", mode = "symlink-each" }
+
+# Declarative macOS preferences (replaces most of scripts/macos-defaults.sh and manual README steps).
+# Hidden Bar (requires Full Disk Access) and Vorssaint (requires quit/relaunch on diff) remain
+# in scripts/bootstrap-post.sh so they never fail a bootstrap run.
+[bootstrap.settings.macos.dock]
+autohide = true
+
+[bootstrap.settings.macos.finder]
+show_all_files = true
+preferred_view_style = "list"
+
+[bootstrap.settings.macos.defaults]
+"NSGlobalDomain" = { NSStatusItemSpacing = 4, NSStatusItemSelectionPadding = 2 }
+"com.apple.spaces" = { "spans-displays" = false }
+"me.saffer.sill.mac" = { remoteAccess = true }

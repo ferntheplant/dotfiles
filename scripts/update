@@ -5,20 +5,16 @@
 #   update --check      change nothing: say what would change
 #   update --local      this machine only (a host runs this form when another Mac updates it)
 #
-# A formula from a tap (leaf, sill) is never upgraded here, because nanobrew
-# looks it up in the core registry and can offer an unrelated package. The summary names it.
-# It updates only the programs that you chose, not the packages that they pull in:
-#   - nanobrew formulas and casks that .Nanobrewfile, .Nanobrewfile.desktop, and
-#     .work/Nanobrewfile list. nanobrew moves a dependency by itself when a listed tool needs it.
-#   - mise tools (every tool in the mise config is one that you chose), and mise itself
-#   - Mitos, agy, and Kiri through their own update commands
+# Updates:
+#   - the dotfiles repo itself (a fast-forward pull; skips a repo with uncommitted changes)
+#   - mise bootstrap packages (`mise bootstrap packages upgrade`)
+#   - mise tools and mise itself (`minimum_release_age = "7d"` applies to both)
+#   - agy and Kiri through their own update commands
 #   - the git clones of the zsh plugins in ~/.zsh
-#   - the dotfiles repo itself (a fast-forward pull; it skips a repo with uncommitted changes)
 # Mac App Store apps are not updated here. Rex.app is not updated here either, because its
 # restart ends every session: the summary says which command to run from another Mac.
 # This script never writes into the repo, and it stops no family because another one failed.
-# It exits 1 when a family failed. A warning (such as a package that nanobrew cannot check) is
-# in the summary and does not change the exit code.
+# It exits 1 when a family failed.
 #
 # .work/update-hosts holds one ssh host name on each line. Only a Mac that runs `update` for
 # other machines needs it, for example the personal MacBook for lil-homie.
@@ -26,10 +22,9 @@
 set -uo pipefail
 
 # ssh and launchd start this script with a short PATH.
-PATH="/opt/nanobrew/prefix/bin:$HOME/.local/bin:$HOME/.kiri/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
+PATH="/opt/homebrew/bin:/home/linuxbrew/.linuxbrew/bin:$HOME/.local/share/mise/shims:$HOME/.local/bin:$HOME/.kiri/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
 
 dotfiles="$HOME/dotfiles"
-profile="$(cat "$dotfiles/.work/profile" 2>/dev/null || echo desktop)"
 check=false
 local_only=false
 for arg in "$@"; do
@@ -60,24 +55,6 @@ record() {
 section() { printf '\n==> %s\n' "$1"; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
-# The listed names of one kind ("brew" or "cask") in the package lists of this machine.
-listed() {
-	local files=("$dotfiles/.Nanobrewfile" "$dotfiles/.work/Nanobrewfile")
-	[[ $profile == desktop || $profile == work ]] && files+=("$dotfiles/.Nanobrewfile.desktop")
-	local f
-	for f in "${files[@]}"; do
-		[[ -f $f ]] && awk -F'"' -v kind="$1" '$0 ~ "^" kind " \"" { n = $2; sub(/.*\//, "", n); print n }' "$f"
-	done | sort -u
-}
-
-# The names of the listed packages that come from a tap (their list entry has a "/").
-tapped() {
-	local f
-	for f in "$dotfiles/.Nanobrewfile" "$dotfiles/.Nanobrewfile.desktop" "$dotfiles/.work/Nanobrewfile"; do
-		[[ -f $f ]] && awk -F'"' '/^(brew|cask) "[^"]*\// { n = $2; sub(/.*\//, "", n); print n }' "$f"
-	done | sort -u
-}
-
 update_dotfiles() {
 	section "dotfiles"
 	if ! git -C "$dotfiles" diff --quiet || ! git -C "$dotfiles" diff --cached --quiet; then
@@ -89,8 +66,7 @@ update_dotfiles() {
 		return
 	fi
 	git -C "$dotfiles" fetch -q || { record failed dotfiles "git fetch failed"; return; }
-	local before behind
-	before="$(git -C "$dotfiles" rev-parse HEAD)"
+	local behind
 	behind="$(git -C "$dotfiles" rev-list --count HEAD..origin/main)"
 	if [[ $behind == 0 ]]; then
 		record ok dotfiles "current"
@@ -98,91 +74,28 @@ update_dotfiles() {
 		record changed dotfiles "$behind new commits on origin/main"
 	elif git -C "$dotfiles" merge --ff-only -q origin/main; then
 		record changed dotfiles "pulled $behind commits"
-		todo+=("Dotfiles changed: run ~/dotfiles/scripts/install.sh --config-only to apply them.")
+		todo+=("Dotfiles changed: run 'mise bootstrap' to apply them.")
 	else
 		record failed dotfiles "cannot fast-forward to origin/main"
 	fi
 }
 
-update_nanobrew() {
-	have nb || { record skipped nanobrew "nb is not installed"; return; }
-	section "nanobrew"
-	local before after
-	before="$(nb --version 2>/dev/null)"
+update_bootstrap_packages() {
+	have mise || { record skipped "bootstrap packages" "mise is not installed"; return; }
+	section "mise bootstrap packages"
 	if $check; then
-		nb update-registry || record warn nanobrew "could not refresh the registry"
+		if mise bootstrap packages status; then
+			record ok "bootstrap packages" "checked (see output above)"
+		else
+			record failed "bootstrap packages" "mise bootstrap packages status failed"
+		fi
+		return
+	fi
+	if mise bootstrap packages upgrade --yes </dev/null; then
+		record ok "bootstrap packages" "upgraded"
 	else
-		nb update </dev/null || { record failed nanobrew "nb update failed"; return; }
-		after="$(nb --version 2>/dev/null)"
-		[[ $before != "$after" ]] && record changed "nanobrew itself" "$before -> $after"
+		record failed "bootstrap packages" "mise bootstrap packages upgrade failed"
 	fi
-
-	# Outdated packages that this repo lists. Transitive dependencies are left out.
-	local err json wanted_brew wanted_cask unchecked skipped
-	err="$(mktemp)"
-	json="$(mktemp)"
-	# stdout holds one JSON line, and nb also prints notes about self-updating casks before it.
-	nb outdated --json 2>"$err" >"$json"
-	wanted_brew="$(listed brew)"
-	wanted_cask="$(listed cask)"
-	local tap_names tap_list=""
-	tap_names="$(tapped)"
-
-	# nb outdated exits 0 even when it cannot check a package, so read what it printed.
-	unchecked="$(sed -n 's/^nb: could not check \([^ ]*\) for updates.*/\1/p' "$err" | paste -sd, - | sed 's/,/, /g')"
-	skipped="$(sed -n 's/^ *\([^:]*\): app updated itself.*/\1/p' "$err" "$json" | paste -sd, - | sed 's/,/, /g')"
-	[[ -n $unchecked ]] && record warn "nanobrew" "cannot check: $unchecked (nanobrew issue 549)"
-	[[ -n $skipped ]] && record skipped "nanobrew casks" "update themselves: $skipped"
-
-	local kind name from to supported pinned list n_dep=0 done_list="" fail_list="" manual_list=""
-	while IFS=$'\t' read -r kind name from to supported pinned; do
-		[[ -n $name ]] || continue
-		if [[ $kind == cask ]]; then
-			list="$wanted_cask"
-		else
-			list="$wanted_brew"
-		fi
-		if ! grep -qxF -- "$name" <<<"$list"; then
-			n_dep=$((n_dep + 1))
-			continue
-		fi
-		# nanobrew looks a tap formula up by its short name in the core registry. It can then offer an
-		# unrelated core formula with that name (leaf 0.19.3 became a file watcher, leaf 1.3.0).
-		if grep -qxF -- "$name" <<<"$tap_names"; then
-			tap_list+="$name, "
-			continue
-		fi
-		if [[ $pinned == true ]]; then
-			continue
-		fi
-		if [[ $kind == cask && $supported != true ]]; then
-			manual_list+="$name, "
-			continue
-		fi
-		if $check; then
-			done_list+="$name $from -> $to, "
-			continue
-		fi
-		if [[ $kind == cask ]]; then
-			nb upgrade --cask "$name" </dev/null
-		else
-			nb upgrade "$name" </dev/null
-		fi && done_list+="$name $from -> $to, " || fail_list+="$name, "
-	done < <(grep '^{' "$json" | jq -r '.packages[] | [.kind, .name, .installed, .latest, .upgrade_supported, .pinned] | @tsv' 2>/dev/null)
-
-	[[ -n $tap_list ]] && record warn "nanobrew taps" "not upgraded (nanobrew checks the wrong source): ${tap_list%, }"
-	[[ -n $manual_list ]] && {
-		record warn "nanobrew casks" "nanobrew cannot upgrade: ${manual_list%, }"
-		todo+=("Update by hand (nanobrew cannot upgrade it): ${manual_list%, }.")
-	}
-	[[ -n $fail_list ]] && record failed "nanobrew" "upgrade failed: ${fail_list%, }"
-	if [[ -n $done_list ]]; then
-		$check && record changed "nanobrew" "would upgrade ${done_list%, }" || record changed "nanobrew" "${done_list%, }"
-	elif [[ -z $fail_list ]]; then
-		record ok "nanobrew" "listed packages are current"
-	fi
-	((n_dep > 0)) && echo "($n_dep dependency packages are outdated. nanobrew updates them when a listed package needs it.)"
-	rm -f "$err" "$json"
 }
 
 update_mise() {
@@ -198,7 +111,6 @@ update_mise() {
 		fi
 		return
 	fi
-	# mise itself: the standalone build has self-update. A mise that another tool installed does not.
 	local before after
 	before="$(mise --version | awk '{print $1}')"
 	if mise self-update --yes </dev/null; then
@@ -215,26 +127,6 @@ update_mise() {
 		fi
 	else
 		record failed "mise tools" "mise upgrade failed"
-	fi
-}
-
-update_mitos() {
-	have ms || { record skipped mitos "ms is not installed"; return; }
-	section "mitos"
-	local have_v latest
-	have_v="$(ms --version | awk '{print $2}')"
-	latest="$(curl -fsSI https://github.com/mitos-editor/mitos/releases/latest 2>/dev/null |
-		tr -d '\r' | sed -n 's|^[Ll]ocation: .*/tag/v||p')"
-	if [[ -z $latest ]]; then
-		record warn mitos "cannot read the newest version"
-	elif [[ $latest == "$have_v" ]]; then
-		record ok mitos "$have_v is current"
-	elif $check; then
-		record changed mitos "would upgrade $have_v -> $latest"
-	elif curl -fsSL https://mitos.computer/install.sh | sh; then
-		record changed mitos "$have_v -> $latest"
-	else
-		record failed mitos "the installer failed"
 	fi
 }
 
@@ -300,15 +192,13 @@ update_plugins() {
 
 update_local() {
 	update_dotfiles
-	update_nanobrew
+	update_bootstrap_packages
 	update_mise
-	update_mitos
 	update_agy
 	update_kiri
 	update_plugins
 	# Rex.app restarts its server, which ends every session, so only a person starts that.
 	if [[ -d /Applications/Rex.app ]]; then
-		# The tailnet name is also the ssh name, so the line can be pasted on another Mac.
 		self="$("$dotfiles/scripts/tailnet-name.sh")"
 		todo+=("Rex on $self: from another Mac run ~/dotfiles/scripts/rex-restart.sh --update $self  (it ends that Mac's sessions).")
 	fi

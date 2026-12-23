@@ -1,0 +1,46 @@
+# Developer workstation toolchains & shared dev utilities (`MISE_ENV=dev`).
+#
+# Enabled on lil-homie, personal-macbook, pillar-macbook, and optionally micro-homie.
+
+[tools]
+bun = "latest"
+node = "latest"
+python = "3.12"
+uv = "latest"
+zig = "latest"
+# rust-analyzer is for Mitos, which starts it.
+rust = { version = "latest", components = ["rust-analyzer"] }
+pnpm = "latest"
+go = "latest"
+
+duckdb = "latest"
+gitleaks = "latest"
+just = "latest"
+shellcheck = "latest"
+yq = "latest"
+1password-cli = "latest"
+
+# Forgejo CLI (`fj`). Its releases have no macOS build, so cargo builds it with static
+# OpenSSL (provided by brew:openssl@4 + brew:pkgconf below).
+"cargo:forgejo-cli" = { version = "latest", install_env = { OPENSSL_STATIC = "1" } }
+
+# JS/TS formatter, linter, and language server for Mitos.
+"npm:oxfmt" = "latest"
+"npm:oxlint" = "latest"
+"npm:typescript" = "latest"
+# typescript-language-server needs tsserver, which TypeScript 7 does not ship.
+"npm:typescript-language-server" = { version = "latest", depends = ["node"], postinstall = { run = "npm install --prefix \"$MISE_TOOL_INSTALL_PATH\" --omit=dev --ignore-scripts --no-fund --no-audit typescript@6.0.3", when = "always" } }
+
+[bootstrap.packages]
+# Build dependencies required strictly for `cargo:forgejo-cli` (OPENSSL_STATIC=1).
+"brew:openssl@4" = { version = "latest", os = "macos" }
+"brew:pkgconf" = { version = "latest", os = "macos" }
+# macOS utilities & local container runtime.
+"brew:mole" = { version = "latest", os = "macos" }
+"brew-cask:kiri" = { version = "latest", os = "macos" }
+
+[dotfiles]
+"~/.config/mise/config.dev.toml" = { source = "~/dotfiles/mise/config.dev.toml", mode = "symlink" }
+"~/.duckdbrc" = { source = "~/dotfiles/duckdb/.duckdbrc", mode = "symlink" }
+"~/.config/rex/init.lua" = { source = "~/dotfiles/rex/init.lua", mode = "symlink" }
+"~/.ssh/config" = { source = "~/dotfiles/ssh/config", mode = "symlink" }

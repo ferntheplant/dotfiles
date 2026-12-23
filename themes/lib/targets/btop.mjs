@@ -35,7 +35,7 @@ export default {
       process_start: p.green, process_mid: p.yellow, process_end: p.red,
     }
     return [{
-      path: `btop/.config/btop/themes/${stem}.theme`,
+      path: `btop/themes/${stem}.theme`,
       content: `${header('#')}\n\n${Object.entries(t).map(([k, v]) => `theme[${k}]="${v}"`).join('\n')}\n`,
     }]
   },

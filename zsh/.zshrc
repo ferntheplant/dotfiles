@@ -13,8 +13,8 @@ unset _zcompdump_mtime
 export EDITOR="ms"
 export STARSHIP_CONFIG="$HOME/.config/starship/starship.toml"
 
-[[ ":$PATH:" != *":/opt/nanobrew/prefix/bin:"* ]] && path+=("/opt/nanobrew/prefix/bin")
-[[ ":$PATH:" != *":/opt/homebrew/bin:"* ]] && path+=("/opt/homebrew/bin")
+[[ -d "/opt/homebrew/bin" && ":$PATH:" != *":/opt/homebrew/bin:"* ]] && path+=("/opt/homebrew/bin")
+[[ -d "/home/linuxbrew/.linuxbrew/bin" && ":$PATH:" != *":/home/linuxbrew/.linuxbrew/bin:"* ]] && path+=("/home/linuxbrew/.linuxbrew/bin")
 [[ ":$PATH:" != *":$HOME/.local/bin:"* ]] && path+=("$HOME/.local/bin")
 [[ -d "$HOME/.kiri/bin" && ":$PATH:" != *":$HOME/.kiri/bin:"* ]] && path+=("$HOME/.kiri/bin")
 export PATH
@@ -85,8 +85,8 @@ precmd() {
 
 source "$HOME/dotfiles/scripts/zsh-functions/loader"
 
-# mise activate runs hook-env itself, so no separate hook-env call is needed.
-cached-init mise mise activate zsh
+# mise activate embeds PATH into its output, so key the cache on PATH too.
+cached-init -e PATH mise mise activate zsh
 # These init scripts come from a cache. See scripts/zsh-functions/cached-init.
 cached-init fzf fzf --zsh
 cached-init zoxide zoxide init zsh
@@ -106,16 +106,15 @@ if [[ -z "$SSH_CONNECTION" ]]; then
   zsh-defer cached-init -e CARAPACE_BRIDGES carapace carapace _carapace
   zsh-defer cached-init -d "$HOME/.config/atuin/config.toml" atuin atuin init zsh --disable-up-arrow
   zsh-defer source "$HOME/.zsh/fzf-tab/fzf-tab.plugin.zsh"
-  zsh-defer source "/opt/nanobrew/prefix/share/zsh-autosuggestions/zsh-autosuggestions.zsh"
+  zsh-defer source "$HOME/.zsh/zsh-autosuggestions/zsh-autosuggestions.zsh"
 fi
 
-zsh-defer source "/opt/nanobrew/prefix/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
+zsh-defer source "$HOME/.zsh/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
 # Highlight colors: Rosé Pine Moon at startup. `theme light` and `theme dark` switch them later.
 zsh-defer source "$HOME/.zsh/rose_pine_moon-zsh-syntax-highlighting.zsh"
 
+# Cubby worker credential placeholders (written by cubby server inside workers).
+[[ -r "$HOME/.config/cubby/harness.env" ]] && source "$HOME/.config/cubby/harness.env"
+
 # Machine-only config (work env, aliases) from the gitignored ~/dotfiles/.work/
 for f in "$HOME"/dotfiles/.work/*.zsh(N); do source "$f"; done
-
-
-# Added by Antigravity CLI installer
-export PATH="$HOME/.local/bin:$PATH"

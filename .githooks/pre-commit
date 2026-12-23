@@ -1,9 +1,21 @@
 #!/bin/zsh
-# Stop a commit when the files that `leave-machine` writes are out of date on this machine.
-# These files are the Handy and Rex settings. Run `leave-machine`, review the change, stage it,
-# and commit again. The package lists are edited by hand, so they do not stop a commit.
-# To skip the check once, run `git commit --no-verify`.
-# The server and infra profiles skip the check. install.sh sets core.hooksPath to this folder.
+# Pre-commit checks for ~/dotfiles:
+#   1. Scan staged changes for secrets with gitleaks.
+#   2. Stop a commit when the files that `leave-machine` writes (Handy and Rex settings)
+#      are out of date on desktop/work profiles.
+# To skip once, run `git commit --no-verify`.
+
+export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:/opt/homebrew/bin:$PATH"
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  print -u2 "❌ commit stopped: gitleaks not found on PATH (run 'mise install' to install it)."
+  exit 1
+fi
+
+gitleaks git --pre-commit --staged --no-banner || {
+  print -u2 "❌ commit stopped: gitleaks detected a potential secret in staged changes."
+  exit 1
+}
 
 source "$HOME/dotfiles/scripts/zsh-functions/leavers" || exit 0
 leave-machine --check || {

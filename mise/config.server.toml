@@ -1,0 +1,9 @@
+# Mac server profile (`MISE_ENV=server`, used on lil-homie).
+#
+# Host-specific packages (beszel-agent, docker, llama.cpp, smolvm, tailscale,
+# hyperfine, 1password, font-monaspace, ghostty) live in
+# ~/homielab/hosts/lil-homie/mise.toml linked into ~/.config/mise/conf.d/.
+
+[dotfiles]
+"~/.config/mise/config.server.toml" = { source = "~/dotfiles/mise/config.server.toml", mode = "symlink" }
+"~/.config/ghostty" = { source = "~/dotfiles/ghostty", mode = "symlink-each" }

@@ -13,7 +13,7 @@ export default {
       a.brightBlack, a.brightRed, a.brightGreen, a.brightYellow, a.brightBlue, a.brightMagenta, a.brightCyan, a.brightWhite,
     ]
     return [{
-      path: `ghostty/.config/ghostty/themes/${variant.name}`,
+      path: `ghostty/themes/${variant.name}`,
       content: `${header('#')}
 
 ${slots.map((c, i) => `palette = ${i}=${c}`).join('\n')}

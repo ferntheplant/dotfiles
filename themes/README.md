@@ -175,14 +175,14 @@ are documented in the comment at the top of each `lib/targets/*.mjs`. They're th
 
 | Tool | File(s) in `dist/` | Goes to |
 | --- | --- | --- |
-| Ghostty | `ghostty/.config/ghostty/themes/<Variant Name>` | `~/.config/ghostty/themes/` |
-| bat | `bat/.config/bat/themes/<stem>.tmTheme` | `~/.config/bat/themes/`, then `bat cache --build` |
+| Ghostty | `ghostty/themes/<Variant Name>` | `~/.config/ghostty/themes/` |
+| bat | `bat/themes/<stem>.tmTheme` | `~/.config/bat/themes/`, then `bat cache --build` |
 | delta | `snippets/delta.gitconfig` | `[include]` from `.gitconfig`, set `[delta] features` |
-| Mitos | `mitos/.config/mitos/themes/<stem_us>.toml` | `~/.config/mitos/themes/` |
-| btop | `btop/.config/btop/themes/<stem>.theme` | `~/.config/btop/themes/` |
+| Mitos | `mitos/themes/<stem_us>.toml` | `~/.config/mitos/themes/` |
+| btop | `btop/themes/<stem>.theme` | `~/.config/btop/themes/` |
 | starship | `snippets/starship-palettes.toml` | append to `starship.toml`, set `palette` |
-| vivid | `vivid/.config/vivid/themes/<stem>.yml` | `~/.config/vivid/themes/` |
-| zsh-syntax-highlighting, fzf | `zsh/.zsh/<stem_us>-{zsh-syntax-highlighting,fzf}.zsh` | `~/.zsh/` |
+| vivid | `vivid/themes/<stem>.yml` | `~/.config/vivid/themes/` |
+| zsh-syntax-highlighting, fzf | `zsh/<stem_us>-{zsh-syntax-highlighting,fzf}.zsh` | `~/.zsh/` |
 | (shell) | `pairs.sh` | read by `try.sh` and the `theme` function |
 
 `<stem>` is `<slug>-<variant>` (e.g. `vitesse-dark-soft`); `<stem_us>` is the same with underscores

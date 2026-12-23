@@ -1,0 +1,16 @@
+# Linux infrastructure server profile (`MISE_ENV=infra`, used on micro-homie).
+
+[bootstrap.packages]
+"apt:build-essential" = { version = "latest", os = "linux" }
+"apt:zsh" = { version = "latest", os = "linux" }
+# Required at runtime by the Linux build of `github:DeepanshuMishraa/leaf`.
+"apt:libasound2t64" = { version = "latest", os = "linux" }
+# Build deps if `cargo:forgejo-cli` is enabled via `dev` on Linux.
+"apt:libssl-dev" = { version = "latest", os = "linux" }
+"apt:pkg-config" = { version = "latest", os = "linux" }
+
+[bootstrap.user]
+login_shell = "/usr/bin/zsh"
+
+[dotfiles]
+"~/.config/mise/config.infra.toml" = { source = "~/dotfiles/mise/config.infra.toml", mode = "symlink" }

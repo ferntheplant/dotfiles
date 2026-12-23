@@ -1,0 +1,8 @@
+# Comet KVM profile (`MISE_ENV=kvm`, enabled on lil-homie).
+#
+# Pairs with ~/.config/mise/conf.d/roost.toml (which installs pypi:kvm-pilot)
+# and ~/dotfiles/.work/kvm-pilot.zsh (which exports KVM_PILOT_SSH_HOST).
+
+[dotfiles]
+"~/.config/mise/config.kvm.toml" = { source = "~/dotfiles/mise/config.kvm.toml", mode = "symlink" }
+"~/.config/kvm-pilot" = { source = "~/dotfiles/kvm-pilot", mode = "symlink-each" }

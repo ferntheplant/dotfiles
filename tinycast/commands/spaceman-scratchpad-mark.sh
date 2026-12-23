@@ -4,4 +4,4 @@
 # @raycast.mode silent
 # @raycast.needsConfirmation false
 
-exec /opt/nanobrew/prefix/bin/spaceman ctl scratchpad mark
+exec /opt/homebrew/bin/spaceman ctl scratchpad mark

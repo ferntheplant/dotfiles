@@ -1,0 +1,23 @@
+# Coding agent harnesses & shared harness dotfiles (`MISE_ENV=agents`).
+#
+# Enabled on lil-homie, personal-macbook, and pillar-macbook. Skipped on micro-homie
+# and cubby workers.
+#
+# Agent harnesses deliberately stay OFF mise's [tools] registry:
+#   - claude, codex, pi use Homebrew's official cask/formula API via [bootstrap.packages]
+#   - agy uses its own vendor installer in scripts/bootstrap-post.sh
+
+[tools]
+agent-browser = "latest"
+
+[bootstrap.packages]
+"brew-cask:claude-code@latest" = { version = "latest", os = "macos" }
+"brew-cask:codex" = { version = "latest", os = "macos" }
+"brew:pi-coding-agent" = { version = "latest", os = "macos" }
+
+[dotfiles]
+"~/.config/mise/config.agents.toml" = { source = "~/dotfiles/mise/config.agents.toml", mode = "symlink" }
+"~/.gemini" = { source = "~/dotfiles/antigravity", mode = "symlink-each" }
+"~/.claude" = { source = "~/dotfiles/claude", mode = "symlink-each" }
+"~/.codex" = { source = "~/dotfiles/codex", mode = "symlink-each" }
+"~/.pi" = { source = "~/dotfiles/pi", mode = "symlink-each" }

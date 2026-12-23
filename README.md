@@ -2,158 +2,106 @@
 
 ## Profiles
 
-The gitignored `.work/profile` file selects what a machine gets. A machine without the file is
-`desktop`.
+Machine setup is driven declaratively by `mise bootstrap` from the composable configs in [`mise/`](mise/).
+Each machine selects its active environments in `~/.config/mise/miserc.toml`, and keeps machine-only
+tools or packages in `~/.config/mise/conf.d/*.toml`:
 
-| Profile | Packages | Stow packages |
+| Machine / role | `~/.config/mise/miserc.toml` (`env`) | What it layers on top of `mise/config.toml` |
 | --- | --- | --- |
-| `desktop` | `.Nanobrewfile`, `.Nanobrewfile.desktop`, Mitos, and agy | all of them |
-| `server` (a Mac server) | `.Nanobrewfile`, Mitos, and agy | all except kanata, librewolf, and zed |
-| `infra` (a Linux server) | `.Nanobrewfile` without the casks and the macOS-only formulas | as `server`, with the agent packages, ghostty, and kvm-pilot skipped |
-| `work` (the Pillar laptop) | as `desktop` | all of them |
+| **cubby / remote VM** | `["cubby"]` | Lean shell & CLI root only, plus `apt:zsh` and `login_shell` |
+| **Linux server** (`infra`) | `["dev", "infra"]` *(or `["infra"]`)* | Linux build deps, `zsh`, and optional dev toolchains; no agents or desktop apps |
+| **Mac server** (`server`) | `["dev", "agents", "server", "kvm"]` | Dev toolchains, coding agent harnesses, Ghostty dotfiles, plus host `conf.d/` |
+| **Personal Mac** (`desktop`) | `["dev", "agents", "desktop", "personal"]` | Dev toolchains, agents, desktop apps/defaults, and personal apps |
+| **Work laptop** (`work`) | `["dev", "agents", "desktop", "work"]` | Same as desktop, plus work-only apps in `~/.config/mise/conf.d/` |
 
-`infra` is for a Linux server that runs services.
-Agent settings, skills, and MCP servers belong on the machines that run the agents.
-Agents run on the Mac server or a laptop and reach the Linux server through Rex.
-Linux supports only `infra`.
-`MACOS_ONLY` in `scripts/nanobrew-list.sh` lists the formulas that Linux skips.
-`DESKTOP_ONLY`, `AGENT_ONLY`, and `MACOS_ONLY` in `scripts/install.sh` select the stow packages.
+Config files in [`mise/`](mise/):
 
-`work` is for the Pillar work laptop.
-`install.sh` unstows each package that the profile skips, so a machine that changes its profile loses those links.
-It does not uninstall a tool.
+- [`mise/config.toml`](mise/config.toml): universal shell & terminal CLI root (precompiled CLIs, zsh plugins in `~/.zsh/`, core dotfiles, `[tasks.bootstrap]`)
+- [`mise/config.cubby.toml`](mise/config.cubby.toml): Linux VM / `cubby` worker overlay (`scripts/cubby-profile.sh`)
+- [`mise/config.dev.toml`](mise/config.dev.toml): language runtimes, `fj`, JS/TS LSPs, `1password-cli`, `mole`, `kiri`, and dev dotfiles
+- [`mise/config.agents.toml`](mise/config.agents.toml): coding agent harnesses (`claude`, `codex`, `pi`, `agent-browser`, agent dotfiles; `agy` via its native installer)
+- [`mise/config.desktop.toml`](mise/config.desktop.toml): shared macOS desktop apps, `mas` apps, desktop dotfiles, and macOS defaults
+- [`mise/config.personal.toml`](mise/config.personal.toml): personal-only macOS apps
+- [`mise/config.server.toml`](mise/config.server.toml), [`mise/config.kvm.toml`](mise/config.kvm.toml), [`mise/config.infra.toml`](mise/config.infra.toml): host-role overlays
 
-Install Nanobrew and mise first. Run `scripts/install.sh` to install Nanobrew packages, link the
-dotfiles, install mise tools, and apply settings. You can run it again after a pull.
-
-Use `scripts/install.sh --config-only` to apply the dotfiles and settings without a package install.
-Use `scripts/install-packages.sh` to install packages without the dotfiles and settings.
-Neither script installs Mac App Store apps. See [Set up a new desktop Mac](#set-up-a-new-desktop-mac)
-for that step.
-
-You edit the package lists by hand. No script writes them:
-
-- `.Nanobrewfile`: core packages, for every profile
-- `.Nanobrewfile.desktop`: desktop packages and the `mas` lines, for the desktop and work profiles
-- `.work/Nanobrewfile` (gitignored): packages for this machine only, such as the Pillar apps
-
-The gitignored `.work/nanobrew-skip` names the packages that a machine does not install, one name on
-each line. A name can be a full name (`deepanshumishraa/tap/leaf`), a short name (`leaf`), a
-Mac App Store app name, or an installer in `scripts/install-packages.sh` (`agy` or `mitos`).
-`scripts/nanobrew-list.sh` prints the packages for this machine, and `install-packages.sh` installs
-that list. Add a formula with no Linux build to `MACOS_ONLY` in `scripts/nanobrew-list.sh`.
-
-`scripts/nanobrew-list.sh --check` compares the lists with the packages that nanobrew installed on
-this machine. It changes nothing. It reports a listed package that is not installed, an installed
-package that no list has, and an installed package that the skip file names. A formula that a
-listed package needs counts as installed, so a listed dependency such as `jq` is not reported. A
-leftover dependency whose parent is gone shows as unlisted: remove it with `nb remove`.
+Preview changes at any time with `mise bootstrap plan` (or `mise bootstrap --dry-run`), inspect live state with `mise bootstrap status`, and apply with `mise bootstrap`. To drop an environment and remove its dotfiles/files, run `mise bootstrap unapply <env>`.
 
 `leave-machine` saves the Handy and Rex settings into this repo (`scripts/handy-settings.sh export`
-and `scripts/rex-settings.sh export`). Then it runs `scripts/nanobrew-list.sh --check`. It changes
+and `scripts/rex-settings.sh export`), then prints `mise bootstrap packages status`. It changes
 files only, so review the diff and commit it yourself.
-`leave-machine --check` writes nothing and fails when one of the settings files is out of date. A
-package difference does not stop a commit.
-The pre-commit hook in `.githooks/` runs that check, and `install.sh` points `core.hooksPath` at it.
+`leave-machine --check` writes nothing and fails when one of the settings files is out of date.
+The pre-commit hook in [`.githooks/pre-commit`](.githooks/pre-commit) runs `gitleaks` on staged changes and then runs `leave-machine --check` (`scripts/bootstrap-post.sh` points `core.hooksPath` at `.githooks`).
 A stopped commit means: run `leave-machine`, stage the changes, and commit again. Use
-`git commit --no-verify` to skip the check once. The server and infra profiles skip the check.
-
-A Mac can also have Homebrew in `/opt/homebrew`, which links to nanobrew's prefix, so the two
-tools share one Cellar. Nanobrew's kegs have no Homebrew install receipt, so Homebrew's autoremove
-takes them for unused dependencies: one `brew uninstall` removed most of them. The `homebrew`
-package links `~/.homebrew/brew.env`, which sets `HOMEBREW_NO_AUTOREMOVE=1` for every `brew` call,
-from any shell.
+`git commit --no-verify` to skip the check once. The `server`, `infra`, and `cubby` profiles skip the `leave-machine` check.
 
 ### Mac server
 
-The server keeps its own apps and services (Tailscale and others) in a separate
-private repo. Rex is not in Nanobrew: install it from `Rex.dmg`. After `scripts/install.sh`,
-run `agent-browser install` once so that agents have a browser.
+The server keeps its own host packages and services in its private homielab repo (symlinked into `~/.config/mise/conf.d/`). Rex is installed from `Rex.dmg`. After `mise bootstrap`, run `agent-browser install` once so that agents have a browser.
 
 ```bash
-echo server > ~/dotfiles/.work/profile
-cd ~/dotfiles && git pull --ff-only && scripts/install.sh # sync after a push
+curl https://mise.run | sh
+git clone https://github.com/ferntheplant/dotfiles ~/dotfiles
+mkdir -p ~/.config/mise
+printf 'env = ["dev", "agents", "server", "kvm"]\n' > ~/.config/mise/miserc.toml
+sudo install -d -o "$(whoami)" -g staff /opt/homebrew
+mise -C ~/dotfiles bootstrap --yes
+```
+
+To sync after a push:
+
+```bash
+cd ~/dotfiles && git pull --ff-only && mise bootstrap
 ```
 
 ### Linux server
 
-The Linux server runs Debian 13 with no desktop. Its host setup (Docker, the 1Password CLI) is
-in the same private repo as the Mac server's. Nanobrew installs the Linux builds of most
-`.Nanobrewfile` formulas. The other tools come from other sources:
+The Linux server runs Debian 13 with no desktop. Its host setup (Docker, services) lives in the private homielab repo.
 
-- `1password-cli` (a cask): 1Password's apt repo, from the host setup
-- `claude-code` (a cask): none, because agents do not run on the Linux server
-- `stow`: apt
-- `mole`: none, because it is a macOS app
+```bash
+curl https://mise.run | sh
+git clone https://github.com/ferntheplant/dotfiles ~/dotfiles
+mkdir -p ~/.config/mise
+printf 'env = ["dev", "infra"]\n' > ~/.config/mise/miserc.toml
+mise -C ~/dotfiles bootstrap --yes
+```
 
-1. Install zsh, stow, and a C compiler, make zsh the login shell, and install nanobrew. mise
-   builds `fj` with cargo, which needs the compiler (`build-essential`). `nb init` must run with
-   sudo: it makes the `/opt/nb` and `/opt/homebrew` links to `/opt/nanobrew/prefix`. Without
-   `/opt/nb`, each package fails with `incomplete relocation`.
+To sync after a push, run `cd ~/dotfiles && git pull --ff-only && mise bootstrap`.
 
-   ```bash
-   sudo apt install -y zsh stow build-essential
-   chsh -s /usr/bin/zsh
-   curl -fsSL https://nanobrew.trilok.ai/install | bash
-   sudo /opt/nanobrew/prefix/bin/nb init
-   ```
+### Cubby / remote Linux VMs
 
-2. Install mise. Clone the repo. Run the installer.
-
-   ```bash
-   curl https://mise.run | sh
-   git clone https://github.com/ferntheplant/dotfiles ~/dotfiles
-   mkdir -p ~/dotfiles/.work && echo infra > ~/dotfiles/.work/profile
-   cd ~/dotfiles
-   scripts/install.sh
-   ```
-
-To sync after a push, use the same command as the Mac server. The mise config has no profiles.
-It installs agent-browser on the Linux server, but the installer does not configure it there.
+[`scripts/cubby-profile.sh`](scripts/cubby-profile.sh) installs `mise` if missing, clones or updates `~/dotfiles`, writes `env = ["cubby"]` to `~/.config/mise/miserc.toml`, and runs `MISE_ENV=cubby mise -C ~/dotfiles bootstrap --yes` — giving you zsh, terminal CLIs, and shell dotfiles with no heavy runtimes and without touching the VM's agent harnesses or Rex binaries.
 
 ## Set up a new desktop Mac
 
-1. Set the macOS settings that `scripts/macos-defaults.sh` does not set:
+1. Set the macOS settings that `[bootstrap.settings.macos]` in [`mise/config.desktop.toml`](mise/config.desktop.toml) and `scripts/macos-defaults.sh` do not set:
    - key repeat timing
-   - Finder: show hidden files, no tags, list view
+   - Finder: no tags
    - disable all notifications
-   - auto-hide the Dock, always show the menu bar
-   - 24-hour clock in the menu bar
+   - always show the menu bar, 24-hour clock in the menu bar
    - disable the Spotlight shortcut (Tinycast uses it)
-2. Clone the repo. `git` comes with the Xcode command line tools.
+2. Clone the repo (`git` comes with Xcode Command Line Tools), install [mise](https://mise.jdx.dev/installing-mise.html), and prepare `/opt/homebrew` for `mise`'s built-in `brew:` manager:
 
    ```bash
    xcode-select --install
    git clone https://github.com/ferntheplant/dotfiles ~/dotfiles
-   ```
-
-3. Install [mise](https://mise.jdx.dev/installing-mise.html) with its installer.
-
-   ```bash
    curl https://mise.run | sh
+   sudo install -d -o "$(whoami)" -g staff /opt/homebrew
    ```
 
-4. Install [Nanobrew](https://github.com/justrach/nanobrew).
+3. Select this machine's environments (`personal` or `work`) and sign in to the Mac App Store (so `mas:` entries install cleanly):
 
    ```bash
-   curl -fsSL https://nanobrew.trilok.ai/install | bash
+   mkdir -p ~/.config/mise
+   printf 'env = ["dev", "agents", "desktop", "personal"]\n' > ~/.config/mise/miserc.toml
+   mise -C ~/dotfiles bootstrap --yes
    ```
 
-5. Install the apps and fonts that no package file installs:
+4. Install the remaining manual items and import Rex settings:
    - [MesloLGS NF](https://github.com/romkatv/powerlevel10k/blob/master/font.md) (Ghostty, Rex, and Zed use it)
-   - Rex from `Rex.dmg`
-   - the other `download` apps in the [Apps](#apps) table
-6. Run the installer. Import the Rex settings. Sign in to the App Store before the `mas` command.
+   - Rex from `Rex.dmg` (then run `scripts/rex-settings.sh import` and `leaf rex install`)
+   - Freewrite (if used on this Mac)
 
-   ```bash
-   cd ~/dotfiles
-   scripts/install.sh
-   scripts/rex-settings.sh import
-   sed -n 's/^mas .*id: //p' .Nanobrewfile.desktop | xargs /opt/nanobrew/prefix/bin/mas install
-   ```
-
-7. Set up LibreWolf. `install.sh` already linked `~/.librewolf/librewolf.overrides.cfg`, which keeps
-   cookies and site data when LibreWolf closes and loads `userChrome.css`.
+5. Set up LibreWolf (`mise bootstrap` already linked `~/.librewolf/librewolf.overrides.cfg`, which keeps cookies and site data when LibreWolf closes and loads `userChrome.css`):
    - link `librewolf/userChrome.css` to `chrome/userChrome.css` in the profile (`about:profiles`)
    - install the add-ons in `librewolf/addons.json`
    - import the Vimium and Dark Reader settings from `librewolf/`
@@ -162,37 +110,35 @@ It installs agent-browser on the Linux server, but the installer does not config
    - link the 1Password native messaging files from
      `~/Library/Application Support/Mozilla/NativeMessagingHosts` into
      `~/Library/Application Support/librewolf/NativeMessagingHosts`
-8. Launch Hidden Bar, Pandan, Handy, Syncthing, Tinycast, and Vorssaint so they can add their
+6. Launch Hidden Bar, Pandan, Handy, Syncthing, Tinycast, and Vorssaint so they can add their
    login items. On Apple silicon with macOS 14 or later, open Spaceman, grant the permission
    requested in its setup tour, and choose Start Tiling. Enable Launch at Login in the tour
    or from the Spaceman menu bar item.
    [Spaceman setup](https://github.com/anomalyco/spaceman#first-open)
-9. Set up Tinycast: Settings > Backup > Import, and pick `tinycast/settings.tinycast`. It restores
+7. Set up Tinycast: Settings > Backup > Import, and pick `tinycast/settings.tinycast`. It restores
    the settings, hotkeys (Cmd+Space), quicklinks, and the custom commands that run
    `tinycast/commands`, with Show confirmation on. `tinycast/quicklinks.json` is a readable copy of
    the quicklinks; do not import it too, or the quicklinks appear twice. For the Spaceman
    scratchpad, see [Spaceman setup for existing Macs](#spaceman-setup-for-existing-macs).
-10. Set up Vorssaint: Settings > Backup > Import settings…, and pick `vorssaint/settings.plist`.
-    Vorssaint restarts with the CPU temperature readout, Fan Control, and Keep Awake. Tinycast
-    handles the launcher and clipboard. Spaceman manages windows.
-11. Set up Sill. `scripts/macos-defaults.sh` already turned on Remote Access.
-    - open Sill, and allow Screen Recording, Accessibility, and Local Network when macOS asks
-    - in Sill's Settings > General, turn on Launch at login
-    - pair the iPhone and the iPad again: Pair iPhone or iPad… in the Sill menu. The pairing keys
-      are in the keychain, so they do not move to a new Mac.
-    - away from home, the devices connect through Tailscale on TCP port 7455. Tailscale must be on
-      at both ends, with Shields Up off on the Mac. Sill cannot wake a Mac that sleeps.
-12. Log out and back in, so that the menu bar spacing and the Spaces setting from
-    `scripts/macos-defaults.sh` apply.
+8. Set up Vorssaint: Settings > Backup > Import settings…, and pick `vorssaint/settings.plist`.
+   Vorssaint restarts with the CPU temperature readout, Fan Control, and Keep Awake. Tinycast
+   handles the launcher and clipboard. Spaceman manages windows.
+9. Set up Sill (`mise bootstrap` already turned on Remote Access):
+   - open Sill, and allow Screen Recording, Accessibility, and Local Network when macOS asks
+   - in Sill's Settings > General, turn on Launch at login
+   - pair the iPhone and the iPad again: Pair iPhone or iPad… in the Sill menu. The pairing keys
+     are in the keychain, so they do not move to a new Mac.
+   - away from home, the devices connect through Tailscale on TCP port 7455. Tailscale must be on
+     at both ends, with Shields Up off on the Mac. Sill cannot wake a Mac that sleeps.
+10. Log out and back in, so that the menu bar spacing and the Spaces setting apply.
 
 ## Set up the Forgejo CLI
 
 `fj` ([forgejo-cli](https://codeberg.org/forgejo-contrib/forgejo-cli)) works with the Forgejo
 instance on the tailnet. The examples below call its URL `https://forgejo.example`. Its releases
-have no macOS build, so `mise install` builds it from source with cargo on every machine. The build finds
-OpenSSL through `pkg-config`, so `openssl@4` and `pkgconf` are in `.Nanobrewfile`. Install them
-before `mise install`. On Linux, cargo also needs a C compiler: see step 1 of
-[Linux server](#linux-server).
+have no macOS build, so `mise` builds it from source with cargo (`OPENSSL_STATIC=1`), using
+`openssl@4` and `pkgconf` from [`mise/config.dev.toml`](mise/config.dev.toml) on macOS (or
+`libssl-dev` / `pkg-config` from [`mise/config.infra.toml`](mise/config.infra.toml) on Linux).
 
 `fj auth login` works only on instances it has an OAuth client for, so sign in with a token:
 
@@ -232,16 +178,14 @@ servers. `scripts/setup-agents.sh` runs it last when it exists.
 
 ### Maintain the four harnesses
 
-Edit the tracked settings and apply them together with [setup-agents.sh](scripts/setup-agents.sh).
-It links the four packages, merges their writable settings, and installs Rex. The full dotfiles
-installer calls the same script. Keep project-specific overrides in the project that needs them.
+Edit the tracked settings and apply them together with [setup-agents.sh](scripts/setup-agents.sh) (which `mise bootstrap` also runs automatically via `scripts/bootstrap-post.sh` when the `agents` env is active). Keep project-specific overrides in the project that needs them.
 
 | Change | Files to review |
 | --- | --- |
-| Claude Code defaults | [Claude settings](claude/.claude/settings.base.json) |
-| Codex defaults and Git exceptions | [Codex config](codex/.codex/config.base.toml), [Git rules](codex/.codex/rules/dotfiles-git.rules) |
-| Antigravity defaults and compaction | [Antigravity settings](antigravity/.gemini/antigravity-cli/settings.base.json), [zsh environment](zsh/.zshrc) |
-| Pi defaults, Rex context, and footer | [Pi settings](pi/.pi/agent/settings.base.json), [Pi harness extension](pi/.pi/agent/extensions/dotfiles.ts) |
+| Claude Code defaults | [Claude settings](claude/settings.base.json) |
+| Codex defaults and Git exceptions | [Codex config](codex/config.base.toml), [Git rules](codex/rules/dotfiles-git.rules) |
+| Antigravity defaults and compaction | [Antigravity settings](antigravity/antigravity-cli/settings.base.json), [zsh environment](zsh/.zshrc) |
+| Pi defaults, Rex context, and footer | [Pi settings](pi/agent/settings.base.json), [Pi harness extension](pi/agent/extensions/dotfiles.ts) |
 | Hook events and commands | [setup-agents.sh](scripts/setup-agents.sh), [Claude and Codex hook definitions](scripts/agent-hooks.jq) |
 | Footer layout, quota, and turn timing | [Status line](scripts/agent_statusline.py), [turn timing](scripts/agent_turns.py) |
 
@@ -250,8 +194,7 @@ For example, a compaction threshold change belongs in both Claude and Codex conf
 Antigravity environment variable. A footer layout change belongs in the shared renderer.
 
 1. For a version update, run `scripts/update --local --check`, then `scripts/update --local` from
-   the checkout. The update script upgrades Claude Code, Codex, and Pi through Nanobrew and uses
-   `agy update` for Antigravity. The check skips Antigravity's updater.
+   the checkout. The update script upgrades Claude Code, Codex, and Pi through `mise bootstrap packages upgrade` and uses `agy update` for Antigravity. The check skips Antigravity's updater.
 2. Run `scripts/setup-agents.sh` on each machine that runs the harnesses. Start new sessions in
    Rex, including a fresh zsh for `agy` so its compaction setting reaches the CLI.
 3. Check the installed versions with `claude --version`, `codex --version`, `agy --version`, and `pi --version`.
@@ -270,7 +213,7 @@ Antigravity environment variable. A footer layout change belongs in the shared r
   progress summaries are off through `env`. The installer keeps each key that the base file does
   not set, so a machine-only rule, such as an Auto allow rule, stays in the live settings file.
 - **Codex** runs with no sandbox and never asks for approval (`danger-full-access` and `never`).
-  `codex/.codex/rules/dotfiles-git.rules` preapproves the listed Git commands, for a session that
+  `codex/rules/dotfiles-git.rules` preapproves the listed Git commands, for a session that
   you start with `-s workspace-write`. Review and trust new or changed hooks from `/hooks`.
 - **Antigravity** runs full screen and uses Auto mode with its terminal sandbox enabled. Business
   and enterprise accounts have no Auto mode, so `toolPermission` is `always-proceed`: commands, web
@@ -279,7 +222,6 @@ Antigravity environment variable. A footer layout change belongs in the shared r
   enterprise accounts use `unsandboxed(...)` rules for that grant. Antigravity has no setting that
   skips its prompts, so `.zshrc` aliases `agy` to `agy --dangerously-skip-permissions`. Run
   `command agy` for a session with prompts.
-
 - **Pi** runs full screen with the `system` theme (following the terminal's palette), `codemode`
   enabled (`+codemode`), and no third-party packages. A single dotfiles extension injects Rex
   terminal context and the agent identity, tracks turn timing, and renders the shared status line.
@@ -312,31 +254,6 @@ and excludes tool execution. Claude reads timing from the local telemetry collec
 its rollout records. Antigravity reads the completed text calls from its conversation database
 and shows their total first-token wait separately from streaming throughput. If the database
 format changes or timing is unavailable, the footer still shows the turn's end time.
-
-## KVM
-
-[kvm-pilot](https://github.com/DustinTrap/kvm-pilot) is a CLI that lets you or an agent use an
-IP-KVM: it reads the screen, types, clicks, and controls power. Only the machine that reaches the
-KVM uses it: the one that has `~/dotfiles/.work/kvm-pilot.zsh`. Any other machine skips the
-`kvm-pilot` package. The KVM is a GL.iNet Comet on the home network. It controls a gaming PC.
-
-- **Package:** `pypi:kvm-pilot`, in a machine-only mise config in `~/.config/mise/conf.d/`, not in
-  this repo's mise config. `mise install` installs the `kvm-pilot` CLI.
-- **Profile:** the `kvm-pilot` stow package links `~/.config/kvm-pilot/config.toml`. The `comet`
-  profile has the Comet's address and login name, and the SSH login name for the PC.
-- **SSH host:** machine-only. `~/dotfiles/.work/kvm-pilot.zsh` exports `KVM_PILOT_SSH_HOST`, the PC's
-  SSH address. `.zshrc` sources it for the CLI. Without it, kvm-pilot has no SSH channel to the PC.
-- **Password:** the macOS keychain, as service `kvm-pilot` and account `comet`. The password is not
-  in this repo. Pass it in `KVM_PILOT_PASSWD` when you run the CLI.
-
-To set up a machine, add the password to the keychain:
-
-```bash
-security add-generic-password -s kvm-pilot -a comet -w   # prompts for the Comet admin password
-```
-
-Agents call the `kvm-pilot` CLI directly rather than an MCP server, so no per-harness MCP
-registration is necessary.
 
 ## Agent identity
 
@@ -372,12 +289,10 @@ Alt. macOS can still take global shortcuts, such as `Ctrl+Left/Right` for Spaces
 
 ### Spaceman setup for existing Macs
 
-If Paneru is installed, run `paneru uninstall` to remove its launch agent, then
-`nb remove paneru` to remove the formula. Quit any other window manager before starting Spaceman.
-Run `scripts/install.sh` to install the desktop cask and seed Spaceman's config, then open Spaceman
-and complete its setup tour. The installer seeds
-`~/Library/Application Support/Spaceman/config.toml` only when there is no config there.
-On a Mac with an existing Spaceman config, merge the settings you want from
+Quit any other window manager before starting Spaceman. Run `mise bootstrap` to install the desktop
+cask and seed Spaceman's config, then open Spaceman and complete its setup tour. The post-bootstrap
+script seeds `~/Library/Application Support/Spaceman/config.toml` only when there is no config
+there. On a Mac with an existing Spaceman config, merge the settings you want from
 [`spaceman/config.toml`](spaceman/config.toml).
 
 In Tinycast, use Settings > Commands > Import Raycast Scripts to import `tinycast/commands`.
@@ -438,9 +353,9 @@ because the restart ends a Rex pane on the host itself.
 ## Leave a machine
 
 Export the settings that no script saves, then commit. `leave-machine` exports the Handy and Rex
-settings, and reports the packages that differ from the lists. Edit the lists by hand for a reported
-package. It changes files only: it does not commit or push.
-`leave-machine --check` and the pre-commit hook fail when one of the settings files is out of date.
+settings, and prints `mise bootstrap packages status`. It changes files only: it does not commit
+or push. `leave-machine --check` and the pre-commit hook fail when one of the settings files is
+out of date.
 
 ```bash
 cd ~/dotfiles
@@ -461,28 +376,19 @@ git diff   # review, then commit
 For the steps to reapply and verify the agent settings, see [Maintain the four harnesses](#maintain-the-four-harnesses).
 
 Run `update` to bring the programs that these dotfiles install up to date. Run `update --check` to
-see what would change, with no change made. It updates only the programs that you chose, and it
-leaves out their dependencies:
+see what would change, with no change made:
 
-- the nanobrew formulas and casks in `.Nanobrewfile`, `.Nanobrewfile.desktop`, and
-  `.work/Nanobrewfile`, and nanobrew itself. nanobrew moves a dependency when a listed program needs it.
-- the mise tools, and mise itself. `minimum_release_age = "7d"` in the mise config makes both skip
-  a release that is less than a week old.
-- Mitos, agy, and Kiri through their own update commands.
-- the zsh plugin clones in `~/.zsh`, and this repo (a fast-forward pull, skipped when the repo has
-  uncommitted changes).
+- declared bootstrap packages (`mise bootstrap packages upgrade`)
+- `mise` tools and `mise` itself (`minimum_release_age = "7d"` skips releases younger than a week)
+- `agy` and Kiri through their own update commands
+- the git clones of the zsh plugins in `~/.zsh`, and this repo (a fast-forward pull, skipped when the repo has uncommitted changes)
 
 It does not update Mac App Store apps, so leave those to macOS. It does not update Rex.app, because
 the restart ends every session: the summary prints `rex-restart.sh --update HOST`, to run from
 another Mac. It never writes into this repo.
 
 The end of each run is a summary with one line for each family, and the steps that are left for you.
-`update` exits 1 when a family failed. A warning does not change the exit code. One warning stays
-until upstream fixes it:
-
-- A formula from a tap (`leaf`, `sill`) is never upgraded. nanobrew looks it up
-  by its short name in the core registry, and it once replaced the tap `leaf` with an unrelated core
-  formula that has the same name. Upgrade a tap formula by hand and check `nb list --versions` after.
+`update` exits 1 when a family failed.
 
 A Mac can also update other machines. Put one ssh host name on each line of the gitignored
 `~/dotfiles/.work/update-hosts`. Then `update` runs `update --local` on each host after it finishes
@@ -491,9 +397,9 @@ here. The personal MacBook does this for lil-homie. `update --local` updates one
 ## Kiri
 
 [Kiri](https://github.com/libracoder/kiri) runs local development containers.
-`scripts/install-packages.sh` installs the Kiri cask on every Mac profile. The cask installs
-`Kiri.app` and links the CLI. `update` uses Kiri's own updater because the cask is marked as
-self-updating.
+[`mise/config.dev.toml`](mise/config.dev.toml) installs the Kiri cask on every Mac. The cask
+installs `Kiri.app` and links the CLI. `update` uses Kiri's own updater because the cask is marked
+as self-updating.
 
 Run this once to start Kiri at login and select the `kiri` Docker context:
 
@@ -508,26 +414,17 @@ Open a new shell. Run `docker context show` to confirm the default context.
 
 ## Mitos
 
-[Mitos](https://mitos.computer/docs/install.html) is not in Nanobrew. `scripts/install.sh` installs it
-with its own installer on every profile, and skips a machine that already has `ms`. `update`
-upgrades it (see [Update programs](#update-programs)). To upgrade it by hand, run the installer again:
-
-```sh
-curl -fsSL https://mitos.computer/install.sh | sh
-```
-
-`scripts/install.sh --config-only` links the Mitos config to `~/.config/mitos`.
+[Mitos](https://mitos.computer/) (`ms`) is installed from its GitHub releases via
+[`mise/config.toml`](mise/config.toml) (`github:mitos-editor/mitos`) on every profile, and
+`mise bootstrap` links its config to `~/.config/mitos`.
 Open Mitos with `ms`. It is the `EDITOR` and git's editor. It uses the Rosé Pine Moon theme, and its
-language servers are in `mitos/.config/mitos/languages.toml`. Mitos reloads a file that changes on
+language servers are in `mitos/languages.toml`. Mitos reloads a file that changes on
 disk (see `[editor.files.reload]` in its config reference).
 
 ## Config TODOs
 
 - Beeper config
 - hiddenbar config
-- setup global prettier/biome with mise
-
-Refactor all configs to not be nested in redundant `.config`
 
 ## Kanata Launcher Command Template
 
@@ -575,136 +472,3 @@ else
   exit 1
 fi
 ```
-
-## Manual list of packages
-
-TODO:
-
-```
-cat > ~/.local/bin/osc52 <<'EOF'
-#!/usr/bin/env bash
-printf "\033]52;c;%s\a" "$(base64 | tr -d '\n')"
-EOF
-```
-
-### CLI
-
-This list shows the command-line tools on the desktop Mac. The source column tells you how to install each tool:
-
-- `nanobrew core`: a line in `.Nanobrewfile`; every machine gets it
-- `nanobrew desktop`: a line in `.Nanobrewfile.desktop`; only the desktop profile gets it
-- `mise`: a tool in `.config/mise/config.toml`; every machine gets it, the server too
-- `manual`: the installer script from the vendor (see the setup steps)
-
-| Tool | Source | Config |
-| --- | --- | --- |
-| atuin | nanobrew core | `.config/atuin/config.toml` |
-| bash | nanobrew core | null |
-| bat | nanobrew core | `.config/bat` |
-| btop | nanobrew core | `.config/btop` |
-| carapace | nanobrew core | `.zshrc` |
-| eza | nanobrew core | `.zshrc` |
-| fd | nanobrew core | null |
-| ffmpeg | nanobrew core | null |
-| fzf | nanobrew core | `.zshrc` |
-| gh | nanobrew core | `.config/gh/config.yml` |
-| git-delta | nanobrew core | `.gitconfig` |
-| grep | nanobrew core | null |
-| gzip | nanobrew core | null |
-| httpie | nanobrew core | null |
-| jq | nanobrew core | null |
-| leaf | nanobrew (`deepanshumishraa/tap` tap) | `.config/leaf/config.toml` |
-| less | nanobrew core | null |
-| libpq | nanobrew core | null |
-| mole | nanobrew core | null |
-| openssl@4 | nanobrew core | null |
-| pi-coding-agent | nanobrew core | `.pi/agent` |
-| pkgconf | nanobrew core | null |
-| ripgrep | nanobrew core | null |
-| starship | nanobrew core | `.config/starship` |
-| stow | nanobrew core | `dotfiles/scripts/install.sh` |
-| tree | nanobrew core | null |
-| unzip | nanobrew core | null |
-| vivid | nanobrew core | null |
-| zoxide | nanobrew core | `.zshrc` |
-| zsh-autosuggestions | nanobrew core | `.zshrc` |
-| zsh-syntax-highlighting | nanobrew core | `.zsh` (theme files) |
-| 1password-cli | nanobrew core | null |
-| claude-code | nanobrew core | `.claude` |
-| codex | nanobrew core | `.codex` |
-| docker | nanobrew desktop | null |
-| docker-buildx | nanobrew desktop | null |
-| docker-completion | nanobrew desktop | null |
-| docker-compose | nanobrew desktop | null |
-| docker-credential-helper | nanobrew desktop | null |
-| kanata | nanobrew desktop | `.config/kanata` |
-| mas | nanobrew desktop | null |
-| chromedriver | nanobrew desktop | null |
-| font-monaspace | nanobrew desktop | null |
-| agent-browser | mise | null |
-| bun | mise | `.config/mise/config.toml` |
-| duckdb | mise | `.duckdbrc` |
-| fj (forgejo-cli) | mise (cargo) | `keys.json`; see [Set up the Forgejo CLI](#set-up-the-forgejo-cli) |
-| gitleaks | mise | null |
-| go | mise | `.config/mise/config.toml` |
-| just | mise | null |
-| kvm-pilot | mise (pypi) | `.config/kvm-pilot/config.toml`; see [KVM](#kvm) |
-| mddog (`mdd`) | mise (GitHub releases) | `.config/mddog`, Rosé Pine Moon |
-| node | mise | `.config/mise/config.toml` |
-| oxfmt, oxlint | mise (npm) | null |
-| pnpm | mise | `.config/mise/config.toml` |
-| python | mise | `.config/mise/config.toml` |
-| rust | mise | `.config/mise/config.toml` |
-| shellcheck | mise | null |
-| typescript | mise (npm) | null |
-| typescript-language-server | mise (npm) | null |
-| uv | mise | `.config/mise/config.toml` |
-| yq | mise | null |
-| zig | mise | `.config/mise/config.toml` |
-| mise | manual | `.config/mise/config.toml` |
-| Mitos (`ms`) | manual | `.config/mitos`; see [Mitos](#mitos) |
-| Antigravity CLI (`agy`) | manual | `.gemini` |
-
-`typescript-language-server`, which Mitos starts, needs the `tsserver` module that
-TypeScript 7 does not ship. Its mise entry adds TypeScript 6 to the server's own `node_modules`.
-A project that uses TypeScript 7 keeps its TypeScript and its `tsc --lsp`.
-
-### Apps
-
-This list shows the apps on the desktop Mac. The source column tells you how to install each app:
-
-- `nanobrew`: a cask in `.Nanobrewfile` or `.Nanobrewfile.desktop`
-- `mas`: a Mac App Store entry in `.Nanobrewfile.desktop`
-- `download`: a manual download from the vendor; no package file installs it
-
-| App | Source | Config | macOS only |
-| --- | --- | --- | --- |
-| 1password | nanobrew | null | |
-| agentsview | nanobrew | null | |
-| beeper | nanobrew | null | |
-| ghostty | nanobrew | `.config/ghostty` | |
-| handy | nanobrew | `dotfiles/handy/settings.json` via `scripts/handy-settings.sh` | |
-| hiddenbar | nanobrew | `scripts/macos-defaults.sh` | yes |
-| Kiri | nanobrew | See [Kiri](#kiri) | yes |
-| librewolf | nanobrew | `.librewolf/librewolf.overrides.cfg`, `dotfiles/librewolf` | |
-| sill | nanobrew (`saffsanity/sill` tap) | `scripts/macos-defaults.sh` | yes |
-| Spaceman | nanobrew desktop (`anomaly-spaceman`) | `dotfiles/spaceman/config.toml` via `scripts/install.sh` | yes |
-| spotify | nanobrew | null | |
-| syncthing-app | nanobrew | null | |
-| tinycast | nanobrew | `dotfiles/tinycast` | yes |
-| vorssaint | nanobrew | `dotfiles/vorssaint/settings.plist` | yes |
-| Zed | nanobrew | `.config/zed` | |
-| zoom | nanobrew | null | |
-| Equinox | mas | null | yes |
-| Pandan | mas | null | yes |
-| Tailscale | mas | null | |
-| Xcode | mas | null | yes |
-| Rex | download (`Rex.dmg`) | `.config/rex`, `dotfiles/rex/settings.json` via `scripts/rex-settings.sh` | |
-| balenaEtcher | download | null | |
-| freewrite | download | null | |
-| Google Chrome | download | null | |
-| Mullvad VPN | download | null | |
-| Signal | download | null | |
-| Steam | download | null | |
-| VIA | download | null | |
-| VLC | download | null | |

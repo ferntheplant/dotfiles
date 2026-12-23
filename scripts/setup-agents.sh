@@ -79,7 +79,7 @@ configure_antigravity() {
   write_json "$directory/hooks.json" "$hooks" "$current"
 
   current=$(read_json "$cli")
-  merged=$(jq -n --argjson cur "$current" --slurpfile base "$dotfiles/antigravity/.gemini/antigravity-cli/settings.base.json" '
+  merged=$(jq -n --argjson cur "$current" --slurpfile base "$dotfiles/antigravity/antigravity-cli/settings.base.json" '
     $cur * $base[0]
     | .permissions.allow = reduce ($cur.permissions.allow // [])[] as $rule
         (.permissions.allow; if index($rule) == null then . + [$rule] else . end)
@@ -89,7 +89,7 @@ configure_antigravity() {
 }
 
 configure_claude() {
-  local target="$claude_home/settings.json" base="$dotfiles/claude/.claude/settings.base.json"
+  local target="$claude_home/settings.json" base="$dotfiles/claude/settings.base.json"
   local current merged identity identity_command runtime rex_socket=""
   current=$(read_json "$target")
   [[ "$(uname -s)" == "Darwin" ]] && rex_socket="$HOME/Library/Application Support/rex/server.sock"
@@ -133,11 +133,11 @@ configure_claude() {
 }
 
 configure_codex() {
-  local target="$codex_home/config.toml" base="$dotfiles/codex/.codex/config.base.toml"
+  local target="$codex_home/config.toml" base="$dotfiles/codex/config.base.toml"
   local python candidate hooks_target current merged rex_command identity_command
   mkdir -p "$codex_home"
   python=""
-  for candidate in python3 python3.15 python3.14 python3.13 python3.12 python3.11 /opt/nanobrew/prefix/bin/python3; do
+  for candidate in python3 python3.15 python3.14 python3.13 python3.12 python3.11 /opt/homebrew/bin/python3; do
     if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c 'import tomllib' >/dev/null 2>&1; then
       python="$candidate"
       break
@@ -274,7 +274,7 @@ PY
 }
 
 configure_pi() {
-  local target="$pi_home/settings.json" base="$dotfiles/pi/.pi/agent/settings.base.json"
+  local target="$pi_home/settings.json" base="$dotfiles/pi/agent/settings.base.json"
   local current merged
   current=$(read_json "$target")
   merged=$(jq -n --argjson current "$current" --slurpfile base "$base" '
@@ -357,7 +357,6 @@ configure_rex() {
   fi
 }
 
-stow --dir "$dotfiles" --target "$HOME" --no-folding antigravity claude codex pi
 tailnet_name=$("$dotfiles/scripts/tailnet-name.sh")
 configure_antigravity
 configure_claude

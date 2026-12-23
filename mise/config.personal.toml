@@ -1,0 +1,12 @@
+# Personal MacBook additions (`MISE_ENV=personal`, layered over `desktop`).
+#
+# Dropped in this cutover: Mullvad VPN, VLC, balenaEtcher, VIA, Equinox.
+
+[bootstrap.packages]
+"brew-cask:google-chrome" = { version = "latest", os = "macos" }
+"brew-cask:signal" = { version = "latest", os = "macos" }
+"brew-cask:steam" = { version = "latest", os = "macos" }
+"mas:1475387142" = { version = "latest", os = "macos" } # Tailscale
+
+[dotfiles]
+"~/.config/mise/config.personal.toml" = { source = "~/dotfiles/mise/config.personal.toml", mode = "symlink" }

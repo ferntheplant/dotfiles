@@ -1,4 +1,4 @@
-gh/.config/gh/hosts.yml
+gh/hosts.yml
 .DS_STORE
 **/*.mdb
 node_modules
@@ -8,3 +8,6 @@ __pycache__/
 
 # Machine-only config, such as work shell and git settings
 .work/
+.miserc.toml
+mise.local.toml
+mise.*.local.toml

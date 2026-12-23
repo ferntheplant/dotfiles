@@ -39,7 +39,7 @@ SANDBOX="$HOME/.cache/theme-try/$SLUG"
 BAT_THEMES="$HOME/.config/bat/themes"
 
 clean() {
-	for f in "$DIST"/bat/.config/bat/themes/*.tmTheme; do
+	for f in "$DIST"/bat/themes/*.tmTheme; do
 		rm -f "$BAT_THEMES/$(basename "$f")"
 	done
 	bat cache --build >/dev/null
@@ -60,7 +60,7 @@ build() {
 	rm -rf "$SANDBOX"
 	mkdir -p "$SANDBOX/zdot" "$BAT_THEMES"
 
-	ln -sf "$DIST"/bat/.config/bat/themes/*.tmTheme "$BAT_THEMES/"
+	ln -sf "$DIST"/bat/themes/*.tmTheme "$BAT_THEMES/"
 	bat cache --build >/dev/null
 
 	local mode stem stem_us xdg
@@ -80,11 +80,11 @@ build() {
 		mkdir -p "$xdg/mitos"
 		swap_line "$HOME/.config/mitos/config.toml" 'theme = ' "theme = \"$stem_us\"" >"$xdg/mitos/config.toml"
 		ln -s "$HOME/.config/mitos/languages.toml" "$xdg/mitos/languages.toml"
-		ln -s "$DIST/mitos/.config/mitos/themes" "$xdg/mitos/themes"
+		ln -s "$DIST/mitos/themes" "$xdg/mitos/themes"
 
 		# btop writes its config back on exit, which is fine: it's the copy
 		swap_line "$HOME/.config/btop/btop.conf" 'color_theme = ' \
-			"color_theme = \"$DIST/btop/.config/btop/themes/$stem.theme\"" >"$SANDBOX/btop-$mode.conf"
+			"color_theme = \"$DIST/btop/themes/$stem.theme\"" >"$SANDBOX/btop-$mode.conf"
 
 		# delta: real gitconfig first, then the theme's feature on top
 		cat >"$SANDBOX/delta-$mode.gitconfig" <<-EOF2
@@ -113,11 +113,11 @@ build() {
 		  export STARSHIP_CONFIG="$SANDBOX/starship-\$mode.toml"
 		  export BAT_THEME="\$stem"
 		  export GIT_PAGER="delta --config $SANDBOX/delta-\$mode.gitconfig"
-		  export LS_COLORS="\$(vivid generate "$DIST/vivid/.config/vivid/themes/\$stem.yml")"
+		  export LS_COLORS="\$(vivid generate "$DIST/vivid/themes/\$stem.yml")"
 		  alias ms="XDG_CONFIG_HOME=$SANDBOX/xdg-\$mode ms"
 		  alias btop="btop -c $SANDBOX/btop-\$mode.conf"
-		  source "$DIST/zsh/.zsh/\${stem_us}-fzf.zsh"
-		  source "$DIST/zsh/.zsh/\${stem_us}-zsh-syntax-highlighting.zsh"
+		  source "$DIST/zsh/\${stem_us}-fzf.zsh"
+		  source "$DIST/zsh/\${stem_us}-zsh-syntax-highlighting.zsh"
 		}
 		theme-try-mode
 		echo "$THEME_NAME sandbox (\$THEME_TRY_MODE, pair $pair). Quit this Ghostty instance to go back."
@@ -131,7 +131,7 @@ build() {
 launch() {
 	local pair="$1"
 	build "$pair"
-	local themes="$DIST/ghostty/.config/ghostty/themes"
+	local themes="$DIST/ghostty/themes"
 	local dark_var="THEME_PAIR_${pair}_dark" light_var="THEME_PAIR_${pair}_light"
 	local dark_name_var="THEME_NAME_${!dark_var//-/_}" light_name_var="THEME_NAME_${!light_var//-/_}"
 	open -na Ghostty --args \
