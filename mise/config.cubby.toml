@@ -4,6 +4,10 @@
 # zero heavy language runtimes, and without touching the agent harnesses, gh/fj,
 # or Rex binaries that cubby's golden image manages.
 
+[settings]
+# Cubby's golden image owns `gh` and its auth/config.
+disable_tools = ["gh"]
+
 [bootstrap.packages]
 "apt:zsh" = { version = "latest", os = "linux" }
 # Required at runtime by the Linux build of `github:DeepanshuMishraa/leaf`.
@@ -14,3 +18,8 @@ login_shell = "/usr/bin/zsh"
 
 [dotfiles]
 "~/.config/mise/config.cubby.toml" = { source = "~/dotfiles/mise/config.cubby.toml", mode = "symlink" }
+"~/.config/gh" = { enabled = false }
+# Disable the whole-file ~/.gitconfig symlink and merge an [include] instead so cubby's
+# golden-image credential helpers survive.
+"~/.gitconfig" = { enabled = false }
+"~/.gitconfig/dotfiles" = { source = "~/dotfiles/git/cubby.gitconfig", merge = true, format = "ini" }

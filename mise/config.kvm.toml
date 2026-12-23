@@ -5,4 +5,4 @@
 
 [dotfiles]
 "~/.config/mise/config.kvm.toml" = { source = "~/dotfiles/mise/config.kvm.toml", mode = "symlink" }
-"~/.config/kvm-pilot" = { source = "~/dotfiles/kvm-pilot", mode = "symlink-each" }
+"~/.config/kvm-pilot" = { source = "~/dotfiles/kvm-pilot", mode = "symlink-each", manifest = "git" }

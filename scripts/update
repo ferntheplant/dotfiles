@@ -7,10 +7,10 @@
 #
 # Updates:
 #   - the dotfiles repo itself (a fast-forward pull; skips a repo with uncommitted changes)
-#   - mise bootstrap packages (`mise bootstrap packages upgrade`)
+#   - mise bootstrap packages (`mise bootstrap packages apply` and `upgrade`)
 #   - mise tools and mise itself (`minimum_release_age = "7d"` applies to both)
 #   - agy and Kiri through their own update commands
-#   - the git clones of the zsh plugins in ~/.zsh
+#   - declared bootstrap repos (`mise bootstrap repos update --skip-dirty`, e.g. zsh plugins in ~/.zsh)
 # Mac App Store apps are not updated here. Rex.app is not updated here either, because its
 # restart ends every session: the summary says which command to run from another Mac.
 # This script never writes into the repo, and it stops no family because another one failed.
@@ -91,22 +91,28 @@ update_bootstrap_packages() {
 		fi
 		return
 	fi
-	# Skip `mas` on macOS: App Store updates (like 12 GB Xcode) are left to macOS itself.
+	# Apply newly declared packages first, then upgrade. Skip `mas` on macOS: App Store
+	# updates (like 12 GB Xcode) are left to macOS itself.
 	if [[ "$(uname -s)" == Darwin ]]; then
 		local ok=true
+		mise bootstrap packages apply --manager brew --yes </dev/null || ok=false
+		mise bootstrap packages apply --manager brew-cask --yes </dev/null || ok=false
 		mise bootstrap packages upgrade --manager brew --yes </dev/null || ok=false
 		mise bootstrap packages upgrade --manager brew-cask --yes </dev/null || ok=false
 		if $ok; then
-			record ok "bootstrap packages" "upgraded"
+			record ok "bootstrap packages" "applied and upgraded"
 		else
-			record failed "bootstrap packages" "mise bootstrap packages upgrade failed"
+			record failed "bootstrap packages" "mise bootstrap packages apply/upgrade failed"
 		fi
 		return
 	fi
-	if mise bootstrap packages upgrade --yes </dev/null; then
-		record ok "bootstrap packages" "upgraded"
+	local ok=true
+	mise bootstrap packages apply --yes </dev/null || ok=false
+	mise bootstrap packages upgrade --yes </dev/null || ok=false
+	if $ok; then
+		record ok "bootstrap packages" "applied and upgraded"
 	else
-		record failed "bootstrap packages" "mise bootstrap packages upgrade failed"
+		record failed "bootstrap packages" "mise bootstrap packages apply/upgrade failed"
 	fi
 }
 
@@ -180,35 +186,33 @@ update_kiri() {
 	fi
 }
 
-update_plugins() {
-	local dir name before after any=false
-	for dir in "$HOME"/.zsh/*/; do
-		[[ -d $dir/.git ]] || continue
-		any=true
-		name="$(basename "$dir")"
-		git -C "$dir" fetch -q || { record failed "zsh plugin $name" "git fetch failed"; continue; }
-		before="$(git -C "$dir" rev-parse --short HEAD)"
-		after="$(git -C "$dir" rev-parse --short '@{u}' 2>/dev/null)"
-		if [[ -z $after || $before == "$after" ]]; then
-			record ok "zsh plugin $name" "current"
-		elif $check; then
-			record changed "zsh plugin $name" "would move $before -> $after"
-		elif git -C "$dir" merge --ff-only -q '@{u}'; then
-			record changed "zsh plugin $name" "$before -> $after"
+update_repos() {
+	have mise || { record skipped "bootstrap repos" "mise is not installed"; return; }
+	section "mise bootstrap repos"
+	if $check; then
+		if mise bootstrap repos status; then
+			record ok "bootstrap repos" "checked (see output above)"
 		else
-			record failed "zsh plugin $name" "cannot fast-forward"
+			record failed "bootstrap repos" "mise bootstrap repos status failed"
 		fi
-	done
-	$any && section "zsh plugins"
+		return
+	fi
+	if mise bootstrap repos update --skip-dirty --yes </dev/null; then
+		record ok "bootstrap repos" "updated"
+	else
+		record failed "bootstrap repos" "mise bootstrap repos update failed"
+	fi
 }
 
 update_local() {
+	# Run from $HOME so project-local mise.toml files never leak into global updates.
+	cd "$HOME" || { record failed local "could not cd to $HOME"; return; }
 	update_dotfiles
 	update_bootstrap_packages
 	update_mise
 	update_agy
 	update_kiri
-	update_plugins
+	update_repos
 	# Rex.app restarts its server, which ends every session, so only a person starts that.
 	if [[ -d /Applications/Rex.app ]]; then
 		self="$("$dotfiles/scripts/tailnet-name.sh")"

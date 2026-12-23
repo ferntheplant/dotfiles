@@ -2,13 +2,11 @@
 #
 # Enabled on personal-macbook and pillar-macbook.
 
-[tools]
-docker-compose = "latest"
-
 [bootstrap.packages]
 "brew:docker" = { version = "latest", os = "macos" }
 "brew:docker-buildx" = { version = "latest", os = "macos" }
 "brew:docker-completion" = { version = "latest", os = "macos" }
+"brew:docker-compose" = { version = "latest", os = "macos" }
 "brew:docker-credential-helper" = { version = "latest", os = "macos" }
 "brew:kanata" = { version = "latest", os = "macos" }
 # Must live in [bootstrap.packages] (Step 2), not [tools] (Step 7), so `mas:` entries below work on a fresh Mac.
@@ -38,10 +36,13 @@ docker-compose = "latest"
 
 [dotfiles]
 "~/.config/mise/config.desktop.toml" = { source = "~/dotfiles/mise/config.desktop.toml", mode = "symlink" }
-"~/.config/ghostty" = { source = "~/dotfiles/ghostty", mode = "symlink-each" }
-"~/.config/kanata" = { source = "~/dotfiles/kanata", mode = "symlink-each" }
+"~/.config/ghostty" = { source = "~/dotfiles/ghostty", mode = "symlink-each", manifest = "git" }
+"~/.config/kanata" = { source = "~/dotfiles/kanata", mode = "symlink-each", manifest = "git" }
 "~/.librewolf/librewolf.overrides.cfg" = { source = "~/dotfiles/librewolf/librewolf.overrides.cfg", mode = "symlink" }
-"~/.config/zed" = { source = "~/dotfiles/zed", mode = "symlink-each" }
+"~/.config/zed" = { source = "~/dotfiles/zed", mode = "symlink-each", manifest = "git" }
+"~/.docker/config.json/cli-plugins" = { source = "~/dotfiles/docker/config.json", merge = true }
+# Spaceman edits this file from its Settings UI; seed a writable copy on first setup only.
+"~/Library/Application Support/Spaceman/config.toml" = { source = "~/dotfiles/spaceman/config.toml", mode = "copy", create_if_missing = true }
 
 # Declarative macOS preferences (replaces most of scripts/macos-defaults.sh and manual README steps).
 # Hidden Bar (requires Full Disk Access) and Vorssaint (requires quit/relaunch on diff) remain
@@ -54,6 +55,7 @@ show_all_files = true
 preferred_view_style = "list"
 
 [bootstrap.settings.macos.defaults]
-"NSGlobalDomain" = { NSStatusItemSpacing = 4, NSStatusItemSelectionPadding = 2 }
+"NSGlobalDomain" = { KeyRepeat = 2, InitialKeyRepeat = 15, AppleICUForce24HourTime = true, _HIHideMenuBar = false, NSStatusItemSpacing = 4, NSStatusItemSelectionPadding = 2 }
+"com.apple.finder" = { ShowRecentTags = false }
 "com.apple.spaces" = { "spans-displays" = false }
 "me.saffer.sill.mac" = { remoteAccess = true }

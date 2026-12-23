@@ -7,7 +7,7 @@
 #   leave-machine --check   write nothing; fail when a settings file is out of date (the pre-commit
 #                           hook runs this). Package differences do not stop a commit.
 #
-# The server, infra, and cubby profiles own no shared desktop files, so both forms do nothing there.
+# Only profiles that include `desktop` own the shared desktop files; other profiles skip both forms.
 leave-machine() {
     local check=false
     case "${1:-}" in
@@ -17,9 +17,9 @@ leave-machine() {
     esac
 
     local dotfiles="${LEAVE_DOTFILES:-$HOME/dotfiles}"
-    local miserc="$HOME/.config/mise/miserc.toml"
-    if [[ -r "$miserc" ]] && grep -qE '"(server|infra|cubby)"|'\''(server|infra|cubby)'\''' "$miserc"; then
-        $check || echo "❌ leave-machine writes the shared desktop files; do not run it on server, infra, or cubby"
+    local mise_env="${MISE_ENV:-$(cd "$HOME" && mise exec -- printenv MISE_ENV 2>/dev/null || true)}"
+    if [[ ",${mise_env}," != *",desktop,"* ]]; then
+        $check || echo "❌ leave-machine writes the shared desktop files; run it on a desktop profile (active MISE_ENV: ${mise_env:-none})"
         $check
         return
     fi

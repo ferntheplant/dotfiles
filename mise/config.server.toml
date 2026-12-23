@@ -6,4 +6,4 @@
 
 [dotfiles]
 "~/.config/mise/config.server.toml" = { source = "~/dotfiles/mise/config.server.toml", mode = "symlink" }
-"~/.config/ghostty" = { source = "~/dotfiles/ghostty", mode = "symlink-each" }
+"~/.config/ghostty" = { source = "~/dotfiles/ghostty", mode = "symlink-each", manifest = "git" }

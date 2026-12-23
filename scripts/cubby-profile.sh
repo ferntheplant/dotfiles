@@ -4,9 +4,10 @@ set -euo pipefail
 # Cubby worker / remote Linux VM personal profile script.
 # Referenced by `~/.config/cubby/config.jsonc` (`"profile": "~/dotfiles/scripts/cubby-profile.sh"`).
 #
-# Ensures ~/dotfiles and mise are present, sets global MISE_ENV=cubby via ~/.config/mise/miserc.toml,
-# and runs `mise bootstrap` for zsh, terminal CLIs, zsh plugins, and shell dotfiles — with zero
-# Homebrew and without touching cubby's golden agent harness binaries.
+# Installs mise if missing, then uses `mise bootstrap --from` to clone or update ~/dotfiles,
+# save `env = ["cubby"]` to ~/.config/mise/miserc.local.toml, and apply zsh, terminal CLIs,
+# zsh plugins, and shell dotfiles — with zero Homebrew and without touching cubby's golden
+# image agent harnesses, gh/fj, or Rex binaries.
 
 export PATH="$HOME/.local/bin:$PATH"
 
@@ -14,22 +15,19 @@ dotfiles_dir="$HOME/dotfiles"
 dotfiles_repo="${CUBBY_DOTFILES_REPO:-https://github.com/ferntheplant/dotfiles.git}"
 dotfiles_ref="${CUBBY_DOTFILES_REF:-}"
 
-if [[ ! -d "$dotfiles_dir/.git" ]]; then
-  if [[ -n "$dotfiles_ref" ]]; then
-    git clone --depth 1 --branch "$dotfiles_ref" "$dotfiles_repo" "$dotfiles_dir"
-  else
-    git clone --depth 1 "$dotfiles_repo" "$dotfiles_dir"
-  fi
-else
-  git -C "$dotfiles_dir" pull --ff-only
-fi
-
 if ! command -v mise >/dev/null 2>&1; then
   curl -fsSL https://mise.run | sh
 fi
 
-mkdir -p "$HOME/.config/mise"
-printf 'env = ["cubby"]\n' > "$HOME/.config/mise/miserc.toml"
+source_url="$dotfiles_repo"
+if [[ -n "$dotfiles_ref" ]]; then
+  source_url="${source_url}?ref=${dotfiles_ref}"
+fi
 
-mise trust "$dotfiles_dir"
-MISE_ENV=cubby mise -C "$dotfiles_dir" bootstrap --yes
+mise bootstrap \
+  --from "$source_url" \
+  --from-dir "$dotfiles_dir" \
+  -E cubby \
+  --save-env \
+  --update \
+  --yes

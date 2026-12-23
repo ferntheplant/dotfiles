@@ -5,18 +5,13 @@ set -euo pipefail
 # Handles steps that are outside declarative mise bootstrap:
 #   - git core.hooksPath for the dotfiles checkout
 #   - agents env: vendor installer for agy + scripts/setup-agents.sh
-#   - desktop env: Spaceman first-run config seed, Handy import, Vorssaint/Hidden Bar defaults
+#   - desktop env: Handy import, Vorssaint/Hidden Bar defaults
 
 dotfiles="${DOTFILES_DIR:-$HOME/dotfiles}"
+resolved_env="${MISE_ENV:-$(cd "$HOME" && mise exec -- printenv MISE_ENV 2>/dev/null || true)}"
 
 has_env() {
-  local needle="$1"
-  if [[ -n "${MISE_ENV:-}" ]]; then
-    [[ ",${MISE_ENV}," == *",$needle,"* ]]
-    return
-  fi
-  local rc="$HOME/.config/mise/miserc.toml"
-  [[ -r "$rc" ]] && grep -qE "\"$needle\"|'$needle'" "$rc"
+  [[ ",${resolved_env}," == *",$1,"* ]]
 }
 
 # Point git hooks at .githooks when inside a writable dotfiles git checkout.
@@ -33,13 +28,6 @@ if has_env agents; then
 fi
 
 if has_env desktop && [[ "$(uname -s)" == "Darwin" ]]; then
-  # Spaceman edits this file from its Settings UI; seed a writable copy on first setup only.
-  spaceman_dir="$HOME/Library/Application Support/Spaceman"
-  if [[ ! -e "$spaceman_dir/config.toml" && ! -L "$spaceman_dir/config.toml" ]]; then
-    mkdir -p "$spaceman_dir"
-    cp -n "$dotfiles/spaceman/config.toml" "$spaceman_dir/config.toml"
-  fi
-
   # Hidden Bar (needs Full Disk Access) and Vorssaint (needs quit/relaunch on diff).
   "$dotfiles/scripts/macos-defaults.sh"
   "$dotfiles/scripts/handy-settings.sh" import

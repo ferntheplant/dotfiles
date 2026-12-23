@@ -30,6 +30,8 @@ activity = true
 "ctrl+alt+shift+4" = "switch 4"
 "ctrl+alt+shift+r" = "switch 4"
 "ctrl+alt+shift+/" = "fullscreen"
+"ctrl+alt+shift+=" = "resize grow"
+"ctrl+alt+shift+-" = "resize shrink"
 "alt+shift+b" = "balance"
 
 [[workspaces]]

@@ -1,17 +1,10 @@
 #!/bin/bash
 set -euo pipefail
 
-# Write the macOS and app preferences that `defaults` can set. Safe to run again.
-# install.sh runs this on the desktop profile.
-
-# Menu bar: tighter spacing between status items (replaces the Menu Bar Spacing app).
-# macOS reads these at login, so log out and back in to see a change.
-defaults write -globalDomain NSStatusItemSpacing -int 4
-defaults write -globalDomain NSStatusItemSelectionPadding -int 2
-
-# Mission Control: "Displays have separate Spaces" on for independent display Spaces.
-# macOS reads this at login.
-defaults write com.apple.spaces spans-displays -bool false
+# Write app preferences that declarative `[bootstrap.settings.macos.defaults]` in
+# `mise/config.desktop.toml` cannot handle cleanly (Hidden Bar requires Full Disk Access;
+# Vorssaint requires quit/relaunch on diff). Safe to run again; invoked by
+# `scripts/bootstrap-post.sh` on the desktop profile.
 
 # Hidden Bar (com.dwarvesv.minimalbar). The app is sandboxed, so macOS lets only a program with Full
 # Disk Access write its settings. Without that access, `defaults write` fails with "Could not write
@@ -27,14 +20,6 @@ else
   echo "⏭️  Hidden Bar settings skipped: macOS did not let this terminal write them."
   echo "   Give the terminal Full Disk Access in System Settings > Privacy & Security, then run again."
 fi
-
-# Sill (me.saffer.sill.mac). Sill reads these at launch, so quit and open Sill to apply a change.
-# Only the settings that differ from Sill's defaults are here. Sill keeps Launch at Login in
-# SMAppService, and the paired devices and Require pairing in the keychain, not in defaults.
-# The keys are in Sources/SillMenuBar/HostSettings.swift in the Sill repo.
-sill=me.saffer.sill.mac
-# Remote Access: paired devices connect through Tailscale on TCP port 7455
-defaults write "$sill" remoteAccess -bool true
 
 # Vorssaint (com.vorssaint.utils): Cmd-Shift-4 opens Vorssaint's screenshot tool (area, with the
 # capture menu) and Cmd-Shift-3 its full-screen capture, in place of the macOS screenshot keys.
@@ -73,4 +58,4 @@ if [[ "$(vorssaint_values)" != "$vorssaint_wanted" ]]; then
 	fi
 fi
 
-echo "✅ Wrote macOS defaults. Log out and back in to apply the menu bar spacing and Spaces setting."
+echo "✅ Wrote Hidden Bar and Vorssaint defaults."

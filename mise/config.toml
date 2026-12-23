@@ -3,7 +3,7 @@
 # Designed to work standalone (zero Homebrew, zero heavy language runtimes,
 # zero agent harnesses) on macOS, Linux servers, and remote cubby/SSH VMs.
 #
-# Layer machine roles via MISE_ENV (or a gitignored .miserc.toml):
+# Layer machine roles via MISE_ENV (or ~/.config/mise/miserc.local.toml via --save-env):
 #   cubby / remote VM:  env = ["cubby"]
 #   micro-homie:        env = ["dev", "infra"]
 #   lil-homie:          env = ["dev", "agents", "server", "kvm"]
@@ -17,6 +17,10 @@ minimum_release_age = "7d"
 experimental = true
 dotfiles.root = "~/dotfiles"
 
+[settings.write_targets]
+tools = "~/.config/mise/conf.d/local.toml"
+packages = "~/.config/mise/conf.d/local.toml"
+
 [tools]
 atuin = "latest"
 bat = "latest"
@@ -27,6 +31,7 @@ eza = "latest"
 fd = "latest"
 fzf = "latest"
 gh = "latest"
+gitleaks = "latest"
 jq = "latest"
 ripgrep = "latest"
 starship = "latest"
@@ -61,6 +66,18 @@ macos-x64 = { asset_pattern = "mitos-v*-x86_64-macos.tar.xz" }
 linux-arm64 = { asset_pattern = "mitos-v*-aarch64-linux.tar.xz" }
 linux-x64 = { asset_pattern = "mitos-v*-x86_64-linux.tar.xz" }
 
+[bootstrap.macos]
+command_line_tools = true
+
+[bootstrap.directories."/opt/homebrew"]
+phase = "pre-packages"
+group = "staff"
+mode = "0775"
+os = "macos"
+
+[bootstrap.mise_shell_activate]
+zprofile = "shims"
+
 # Zsh plugins live in ~/.zsh/ on every OS (no OS-specific prefix coupling).
 [bootstrap.packages]
 # aqua:aristocratos/btop only publishes Linux binaries; macOS uses the Homebrew bottle.
@@ -74,19 +91,19 @@ linux-x64 = { asset_pattern = "mitos-v*-x86_64-linux.tar.xz" }
 
 [dotfiles]
 "~/.config/mise/config.toml" = { source = "~/dotfiles/mise/config.toml", mode = "symlink" }
-"~/.config/atuin" = { source = "~/dotfiles/atuin", mode = "symlink-each" }
-"~/.config/bat" = { source = "~/dotfiles/bat", mode = "symlink-each" }
-"~/.config/btop" = { source = "~/dotfiles/btop", mode = "symlink-each" }
-"~/.config/gh" = { source = "~/dotfiles/gh", mode = "symlink-each", exclude = ["hosts.yml"] }
+"~/.config/atuin" = { source = "~/dotfiles/atuin", mode = "symlink-each", manifest = "git" }
+"~/.config/bat" = { source = "~/dotfiles/bat", mode = "symlink-each", manifest = "git" }
+"~/.config/btop" = { source = "~/dotfiles/btop", mode = "symlink-each", manifest = "git" }
+"~/.config/gh" = { source = "~/dotfiles/gh", mode = "symlink-each", manifest = "git", exclude = ["hosts.yml"] }
 "~/.gitconfig" = { source = "~/dotfiles/git/.gitconfig", mode = "symlink" }
 "~/.hushlogin" = { source = "~/dotfiles/hushlogin/.hushlogin", mode = "symlink" }
-"~/.config/leaf" = { source = "~/dotfiles/leaf", mode = "symlink-each" }
-"~/.config/mitos" = { source = "~/dotfiles/mitos", mode = "symlink-each" }
-"~/.config/starship" = { source = "~/dotfiles/starship", mode = "symlink-each" }
+"~/.config/leaf" = { source = "~/dotfiles/leaf", mode = "symlink-each", manifest = "git" }
+"~/.config/mitos" = { source = "~/dotfiles/mitos", mode = "symlink-each", manifest = "git" }
+"~/.config/starship" = { source = "~/dotfiles/starship", mode = "symlink-each", manifest = "git" }
 "~/.zshrc" = { source = "~/dotfiles/zsh/.zshrc", mode = "symlink" }
 "~/.zsh/rose_pine_dawn-zsh-syntax-highlighting.zsh" = { source = "~/dotfiles/zsh/rose_pine_dawn-zsh-syntax-highlighting.zsh", mode = "symlink" }
 "~/.zsh/rose_pine_moon-zsh-syntax-highlighting.zsh" = { source = "~/dotfiles/zsh/rose_pine_moon-zsh-syntax-highlighting.zsh", mode = "symlink" }
-"~/.local/bin" = { source = "~/dotfiles/scripts", mode = "symlink-each", exclude = ["bootstrap-post.sh", "cubby-profile.sh"] }
+"~/.local/bin" = { source = "~/dotfiles/scripts", mode = "symlink-each", manifest = "git", exclude = ["bootstrap-post.sh", "cubby-profile.sh"] }
 
 [tasks.bootstrap]
 description = "Run idempotent post-bootstrap hooks for active MISE_ENV roles"

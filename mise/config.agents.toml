@@ -17,7 +17,7 @@ agent-browser = "latest"
 
 [dotfiles]
 "~/.config/mise/config.agents.toml" = { source = "~/dotfiles/mise/config.agents.toml", mode = "symlink" }
-"~/.gemini" = { source = "~/dotfiles/antigravity", mode = "symlink-each" }
-"~/.claude" = { source = "~/dotfiles/claude", mode = "symlink-each" }
-"~/.codex" = { source = "~/dotfiles/codex", mode = "symlink-each" }
-"~/.pi" = { source = "~/dotfiles/pi", mode = "symlink-each" }
+"~/.gemini" = { source = "~/dotfiles/antigravity", mode = "symlink-each", manifest = "git" }
+"~/.claude" = { source = "~/dotfiles/claude", mode = "symlink-each", manifest = "git" }
+"~/.codex" = { source = "~/dotfiles/codex", mode = "symlink-each", manifest = "git" }
+"~/.pi" = { source = "~/dotfiles/pi", mode = "symlink-each", manifest = "git" }

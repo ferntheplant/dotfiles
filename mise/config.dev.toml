@@ -14,7 +14,6 @@ pnpm = "latest"
 go = "latest"
 
 duckdb = "latest"
-gitleaks = "latest"
 just = "latest"
 shellcheck = "latest"
 yq = "latest"
@@ -35,6 +34,8 @@ yq = "latest"
 # Build dependencies required strictly for `cargo:forgejo-cli` (OPENSSL_STATIC=1).
 "brew:openssl@4" = { version = "latest", os = "macos" }
 "brew:pkgconf" = { version = "latest", os = "macos" }
+"apt:libssl-dev" = { version = "latest", os = "linux" }
+"apt:pkg-config" = { version = "latest", os = "linux" }
 # macOS utilities & local container runtime.
 "brew:mole" = { version = "latest", os = "macos" }
 "brew-cask:kiri" = { version = "latest", os = "macos" }

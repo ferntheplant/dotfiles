@@ -3,10 +3,11 @@
 ## Profiles
 
 Machine setup is driven declaratively by `mise bootstrap` from the composable configs in [`mise/`](mise/).
-Each machine selects its active environments in `~/.config/mise/miserc.toml`, and keeps machine-only
+Each machine selects its active environments via `mise bootstrap -E ... --save-env` (saved in
+`~/.config/mise/miserc.local.toml`, or `~/.config/mise/miserc.toml`), and keeps machine-only
 tools or packages in `~/.config/mise/conf.d/*.toml`:
 
-| Machine / role | `~/.config/mise/miserc.toml` (`env`) | What it layers on top of `mise/config.toml` |
+| Machine / role | Active `MISE_ENV` (`--save-env`) | What it layers on top of `mise/config.toml` |
 | --- | --- | --- |
 | **cubby / remote VM** | `["cubby"]` | Lean shell & CLI root only, plus `apt:zsh` and `login_shell` |
 | **Linux server** (`infra`) | `["dev", "infra"]` *(or `["infra"]`)* | Linux build deps, `zsh`, and optional dev toolchains; no agents or desktop apps |
@@ -41,10 +42,7 @@ The server keeps its own host packages and services in its private homielab repo
 ```bash
 curl https://mise.run | sh
 git clone https://github.com/ferntheplant/dotfiles ~/dotfiles
-mkdir -p ~/.config/mise
-printf 'env = ["dev", "agents", "server", "kvm"]\n' > ~/.config/mise/miserc.toml
-sudo install -d -o "$(whoami)" -g staff /opt/homebrew
-mise -C ~/dotfiles bootstrap --yes
+mise -C ~/dotfiles -E dev,agents,server,kvm bootstrap --save-env --yes
 ```
 
 To sync after a push:
@@ -60,48 +58,34 @@ The Linux server runs Debian 13 with no desktop. Its host setup (Docker, service
 ```bash
 curl https://mise.run | sh
 git clone https://github.com/ferntheplant/dotfiles ~/dotfiles
-mkdir -p ~/.config/mise
-printf 'env = ["dev", "infra"]\n' > ~/.config/mise/miserc.toml
-mise -C ~/dotfiles bootstrap --yes
+mise -C ~/dotfiles -E dev,infra bootstrap --save-env --yes
 ```
 
 To sync after a push, run `cd ~/dotfiles && git pull --ff-only && mise bootstrap`.
 
 ### Cubby / remote Linux VMs
 
-[`scripts/cubby-profile.sh`](scripts/cubby-profile.sh) installs `mise` if missing, clones or updates `~/dotfiles`, writes `env = ["cubby"]` to `~/.config/mise/miserc.toml`, and runs `MISE_ENV=cubby mise -C ~/dotfiles bootstrap --yes` — giving you zsh, terminal CLIs, and shell dotfiles with no heavy runtimes and without touching the VM's agent harnesses or Rex binaries.
+[`scripts/cubby-profile.sh`](scripts/cubby-profile.sh) installs `mise` if missing and runs `mise bootstrap --from ... --from-dir ~/dotfiles -E cubby --save-env --update --yes` — giving you zsh, terminal CLIs, and shell dotfiles with no heavy runtimes and without touching the VM's agent harnesses, `gh`, `~/.gitconfig` credential helpers, or Rex binaries.
 
 ## Set up a new desktop Mac
 
 1. Set the macOS settings that `[bootstrap.settings.macos]` in [`mise/config.desktop.toml`](mise/config.desktop.toml) and `scripts/macos-defaults.sh` do not set:
-   - key repeat timing
-   - Finder: no tags
    - disable all notifications
-   - always show the menu bar, 24-hour clock in the menu bar
    - disable the Spotlight shortcut (Tinycast uses it)
-2. Clone the repo (`git` comes with Xcode Command Line Tools), install [mise](https://mise.jdx.dev/installing-mise.html), and prepare `/opt/homebrew` for `mise`'s built-in `brew:` manager:
+2. Sign in to the Mac App Store (so `mas:` entries install cleanly), install [mise](https://mise.jdx.dev/installing-mise.html), clone the repo, and bootstrap with this machine's environments (`personal` or `work`). `mise bootstrap` handles Xcode Command Line Tools and `/opt/homebrew` automatically:
 
    ```bash
-   xcode-select --install
-   git clone https://github.com/ferntheplant/dotfiles ~/dotfiles
    curl https://mise.run | sh
-   sudo install -d -o "$(whoami)" -g staff /opt/homebrew
+   git clone https://github.com/ferntheplant/dotfiles ~/dotfiles
+   mise -C ~/dotfiles -E dev,agents,desktop,personal bootstrap --save-env --yes
    ```
 
-3. Select this machine's environments (`personal` or `work`) and sign in to the Mac App Store (so `mas:` entries install cleanly):
-
-   ```bash
-   mkdir -p ~/.config/mise
-   printf 'env = ["dev", "agents", "desktop", "personal"]\n' > ~/.config/mise/miserc.toml
-   mise -C ~/dotfiles bootstrap --yes
-   ```
-
-4. Install the remaining manual items and import Rex settings:
+3. Install the remaining manual items and import Rex settings:
    - [MesloLGS NF](https://github.com/romkatv/powerlevel10k/blob/master/font.md) (Ghostty, Rex, and Zed use it)
    - Rex from `Rex.dmg` (then run `scripts/rex-settings.sh import` and `leaf rex install`)
    - Freewrite (if used on this Mac)
 
-5. Set up LibreWolf (`mise bootstrap` already linked `~/.librewolf/librewolf.overrides.cfg`, which keeps cookies and site data when LibreWolf closes and loads `userChrome.css`):
+4. Set up LibreWolf (`mise bootstrap` already linked `~/.librewolf/librewolf.overrides.cfg`, which keeps cookies and site data when LibreWolf closes and loads `userChrome.css`):
    - link `librewolf/userChrome.css` to `chrome/userChrome.css` in the profile (`about:profiles`)
    - install the add-ons in `librewolf/addons.json`
    - import the Vimium and Dark Reader settings from `librewolf/`
@@ -110,35 +94,34 @@ To sync after a push, run `cd ~/dotfiles && git pull --ff-only && mise bootstrap
    - link the 1Password native messaging files from
      `~/Library/Application Support/Mozilla/NativeMessagingHosts` into
      `~/Library/Application Support/librewolf/NativeMessagingHosts`
-6. Launch Hidden Bar, Pandan, Handy, Syncthing, Tinycast, and Vorssaint so they can add their
+5. Launch Hidden Bar, Pandan, Handy, Syncthing, Tinycast, and Vorssaint so they can add their
    login items. On Apple silicon with macOS 14 or later, open Spaceman, grant the permission
    requested in its setup tour, and choose Start Tiling. Enable Launch at Login in the tour
    or from the Spaceman menu bar item.
    [Spaceman setup](https://github.com/anomalyco/spaceman#first-open)
-7. Set up Tinycast: Settings > Backup > Import, and pick `tinycast/settings.tinycast`. It restores
+6. Set up Tinycast: Settings > Backup > Import, and pick `tinycast/settings.tinycast`. It restores
    the settings, hotkeys (Cmd+Space), quicklinks, and the custom commands that run
    `tinycast/commands`, with Show confirmation on. `tinycast/quicklinks.json` is a readable copy of
    the quicklinks; do not import it too, or the quicklinks appear twice. For the Spaceman
    scratchpad, see [Spaceman setup for existing Macs](#spaceman-setup-for-existing-macs).
-8. Set up Vorssaint: Settings > Backup > Import settings…, and pick `vorssaint/settings.plist`.
+7. Set up Vorssaint: Settings > Backup > Import settings…, and pick `vorssaint/settings.plist`.
    Vorssaint restarts with the CPU temperature readout, Fan Control, and Keep Awake. Tinycast
    handles the launcher and clipboard. Spaceman manages windows.
-9. Set up Sill (`mise bootstrap` already turned on Remote Access):
+8. Set up Sill (`mise bootstrap` already turned on Remote Access):
    - open Sill, and allow Screen Recording, Accessibility, and Local Network when macOS asks
    - in Sill's Settings > General, turn on Launch at login
    - pair the iPhone and the iPad again: Pair iPhone or iPad… in the Sill menu. The pairing keys
      are in the keychain, so they do not move to a new Mac.
    - away from home, the devices connect through Tailscale on TCP port 7455. Tailscale must be on
      at both ends, with Shields Up off on the Mac. Sill cannot wake a Mac that sleeps.
-10. Log out and back in, so that the menu bar spacing and the Spaces setting apply.
+9. Log out and back in, so that the menu bar spacing and the Spaces setting apply.
 
 ## Set up the Forgejo CLI
 
 `fj` ([forgejo-cli](https://codeberg.org/forgejo-contrib/forgejo-cli)) works with the Forgejo
 instance on the tailnet. The examples below call its URL `https://forgejo.example`. Its releases
 have no macOS build, so `mise` builds it from source with cargo (`OPENSSL_STATIC=1`), using
-`openssl@4` and `pkgconf` from [`mise/config.dev.toml`](mise/config.dev.toml) on macOS (or
-`libssl-dev` / `pkg-config` from [`mise/config.infra.toml`](mise/config.infra.toml) on Linux).
+`openssl@4` and `pkgconf` on macOS (or `libssl-dev` / `pkg-config` on Linux) from [`mise/config.dev.toml`](mise/config.dev.toml).
 
 `fj auth login` works only on instances it has an OAuth client for, so sign in with a token:
 
@@ -277,7 +260,7 @@ Rex and Ghostty use `Cmd+Ctrl+h/j/k/l` to focus panes. Use `Cmd+Shift+[` or
 to LibreWolf, Rex, Linear, and Chats. Slack and Beeper share Chats, and Rex uses the secondary
 display when attached. Unfamiliar windows such as Zed start floating. Send the focused window
 to a holding workspace with `Hyper+5–9` and visit it with `Option+5–9`. `Meh+/` toggles the
-workspace fullscreen layout and `Option+Shift+B` balances the split.
+workspace fullscreen layout, `Meh+=` / `Meh+-` grow and shrink the focused window, and `Option+Shift+B` balances the split.
 `Ctrl+Tab` reaches the terminal app.
 `Alt+Left/Right` reaches the terminal app too. zsh uses those keys to move by word.
 
@@ -290,9 +273,9 @@ Alt. macOS can still take global shortcuts, such as `Ctrl+Left/Right` for Spaces
 ### Spaceman setup for existing Macs
 
 Quit any other window manager before starting Spaceman. Run `mise bootstrap` to install the desktop
-cask and seed Spaceman's config, then open Spaceman and complete its setup tour. The post-bootstrap
-script seeds `~/Library/Application Support/Spaceman/config.toml` only when there is no config
-there. On a Mac with an existing Spaceman config, merge the settings you want from
+cask and seed Spaceman's config, then open Spaceman and complete its setup tour. The `[dotfiles]`
+entry seeds `~/Library/Application Support/Spaceman/config.toml` (`create_if_missing = true`) only
+when there is no config there. On a Mac with an existing Spaceman config, merge the settings you want from
 [`spaceman/config.toml`](spaceman/config.toml).
 
 In Tinycast, use Settings > Commands > Import Raycast Scripts to import `tinycast/commands`.
@@ -378,10 +361,10 @@ For the steps to reapply and verify the agent settings, see [Maintain the four h
 Run `update` to bring the programs that these dotfiles install up to date. Run `update --check` to
 see what would change, with no change made:
 
-- declared bootstrap packages (`mise bootstrap packages upgrade`)
+- declared bootstrap packages (`mise bootstrap packages apply` and `upgrade`)
 - `mise` tools and `mise` itself (`minimum_release_age = "7d"` skips releases younger than a week)
 - `agy` and Kiri through their own update commands
-- the git clones of the zsh plugins in `~/.zsh`, and this repo (a fast-forward pull, skipped when the repo has uncommitted changes)
+- declared bootstrap repos (`mise bootstrap repos update --skip-dirty`), and this repo (a fast-forward pull, skipped when the repo has uncommitted changes)
 
 It does not update Mac App Store apps, so leave those to macOS. It does not update Rex.app, because
 the restart ends every session: the summary prints `rex-restart.sh --update HOST`, to run from

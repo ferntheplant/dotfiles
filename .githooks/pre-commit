@@ -17,8 +17,9 @@ gitleaks git --pre-commit --staged --no-banner || {
   exit 1
 }
 
-source "$HOME/dotfiles/scripts/zsh-functions/leavers" || exit 0
-leave-machine --check || {
+repo_root="$(git rev-parse --show-toplevel)"
+source "$repo_root/scripts/zsh-functions/leavers" || exit 0
+LEAVE_DOTFILES="$repo_root" leave-machine --check || {
   print -u2 "❌ commit stopped: run leave-machine, review the changes, stage them, and commit again."
   exit 1
 }
