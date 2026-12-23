@@ -32,16 +32,22 @@ fi
 
 success_count=0
 failed_count=0
+started_labels=()
 
 for plist in "${plists_to_start[@]}"; do
   label=$(basename "$plist" .plist)
   if echo "$CLI_PASSWORD" | sudo -S -k launchctl bootstrap system "$plist" >/dev/null 2>&1; then
     ((success_count++))
+    started_labels+=("$label")
   else
     ((failed_count++))
     echo "⚠️  Failed to start $label"
   fi
 done
+
+if [ ${#started_labels[@]} -gt 0 ] && ! verify_kanata_services "${started_labels[@]}"; then
+  exit 1
+fi
 
 if [ $failed_count -eq 0 ]; then
   echo "✅ All $success_count kanata daemon(s) started successfully!"

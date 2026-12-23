@@ -218,6 +218,11 @@ update_local() {
 		self="$("$dotfiles/scripts/tailnet-name.sh")"
 		todo+=("Rex on $self: from another Mac run ~/dotfiles/scripts/rex-restart.sh --update $self  (it ends that Mac's sessions).")
 	fi
+	if [[ "$(uname -s)" == Darwin && -x "$dotfiles/scripts/kanata.sh" ]] && command -v kanata >/dev/null 2>&1; then
+		if ! "$dotfiles/scripts/kanata.sh" --check >/dev/null 2>&1; then
+			todo+=("Kanata driver or LaunchDaemons drifted: run ~/dotfiles/scripts/kanata.sh")
+		fi
+	fi
 }
 
 update_hosts() {

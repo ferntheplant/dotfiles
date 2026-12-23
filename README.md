@@ -107,14 +107,25 @@ To sync after a push, run `cd ~/dotfiles && git pull --ff-only && mise bootstrap
 7. Set up Vorssaint: Settings > Backup > Import settings…, and pick `vorssaint/settings.plist`.
    Vorssaint restarts with the CPU temperature readout, Fan Control, and Keep Awake. Tinycast
    handles the launcher and clipboard. Spaceman manages windows.
-8. Set up Sill (`mise bootstrap` already turned on Remote Access):
+8. Set up Kanata and Karabiner DriverKit (`mise bootstrap` already installed `kanata` and linked `~/.config/kanata`, and `scripts/bootstrap-post.sh` warns whenever the driver or LaunchDaemons drift):
+
+   ```bash
+   ~/dotfiles/scripts/kanata.sh
+   ```
+
+   This installs and activates the pinned `Karabiner-DriverKit-VirtualHIDDevice` package, installs the Karabiner VHID and kanata LaunchDaemons, and runs `kanata --macos-request-permissions`. Then approve the three macOS permissions (scripts cannot grant these silently):
+   - **System Settings → General → Login Items & Extensions → Driver Extensions**: enable `org.pqrs.Karabiner-DriverKit-VirtualHIDDevice`
+   - **System Settings → Privacy & Security → Input Monitoring**: enable `/opt/homebrew/bin/kanata`
+   - **System Settings → Privacy & Security → System & App Protection Override** *(macOS 27.3+; **Accessibility** on macOS ≤26)*: add `/opt/homebrew/bin/kanata` and choose **Bypass System Protections**
+
+9. Set up Sill (`mise bootstrap` already turned on Remote Access):
    - open Sill, and allow Screen Recording, Accessibility, and Local Network when macOS asks
    - in Sill's Settings > General, turn on Launch at login
    - pair the iPhone and the iPad again: Pair iPhone or iPad… in the Sill menu. The pairing keys
      are in the keychain, so they do not move to a new Mac.
    - away from home, the devices connect through Tailscale on TCP port 7455. Tailscale must be on
      at both ends, with Shields Up off on the Mac. Sill cannot wake a Mac that sleeps.
-9. Log out and back in, so that the menu bar spacing and the Spaces setting apply.
+10. Log out and back in, so that the menu bar spacing and the Spaces setting apply.
 
 ## Set up the Forgejo CLI
 

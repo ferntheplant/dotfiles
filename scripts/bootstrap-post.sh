@@ -31,4 +31,9 @@ if has_env desktop && [[ "$(uname -s)" == "Darwin" ]]; then
   # Hidden Bar (needs Full Disk Access) and Vorssaint (needs quit/relaunch on diff).
   "$dotfiles/scripts/macos-defaults.sh"
   "$dotfiles/scripts/handy-settings.sh" import
+
+  # Passwordless check for Karabiner DriverKit + kanata LaunchDaemons (actual install needs sudo).
+  if [[ -x "$dotfiles/scripts/kanata.sh" ]] && ! "$dotfiles/scripts/kanata.sh" --check; then
+    printf '\n⚠️  Kanata driver or LaunchDaemons need sudo setup/update — run: %s/scripts/kanata.sh\n' "$dotfiles"
+  fi
 fi

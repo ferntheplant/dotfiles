@@ -182,3 +182,32 @@ get_keychain_password() {
 
   return 0
 }
+
+# Verify bootstrapped kanata service(s) stay running past kanata's 2s startup sleep
+# and can reach the Karabiner VirtualHIDDevice daemon.
+verify_kanata_services() {
+  local labels=("$@")
+  [[ ${#labels[@]} -eq 0 ]] && return 0
+
+  sleep 3
+
+  local label config log_file err_file failed=0
+  for label in "${labels[@]}"; do
+    config="${label#com.kanata.}"
+    log_file="/var/log/kanata-${config}.log"
+    err_file="/var/log/kanata-${config}.err"
+
+    if ! launchctl print "system/${label}" 2>/dev/null | grep -q "state = running"; then
+      echo "⚠️  ${label} exited immediately — check Kanata Error Log (${err_file})"
+      failed=1
+      continue
+    fi
+
+    if [[ -f "${log_file}" ]] && tail -n 3 "${log_file}" | grep -qE "connect_failed|output backend unavailable|Input devices released"; then
+      echo "⚠️  ${label} cannot reach Karabiner VHID daemon — run ~/dotfiles/scripts/kanata.sh"
+      failed=1
+    fi
+  done
+
+  return $failed
+}

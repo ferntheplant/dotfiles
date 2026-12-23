@@ -32,6 +32,7 @@ fi
 
 success_count=0
 failed_count=0
+restarted_labels=()
 
 for plist in "${plists_to_restart[@]}"; do
   label=$(basename "$plist" .plist)
@@ -40,6 +41,7 @@ for plist in "${plists_to_restart[@]}"; do
     sleep 0.5
     if echo "$CLI_PASSWORD" | sudo -S -k launchctl bootstrap system "$plist" >/dev/null 2>&1; then
       ((success_count++))
+      restarted_labels+=("$label")
     else
       ((failed_count++))
       echo "⚠️  Failed to start $label after stopping"
@@ -49,6 +51,10 @@ for plist in "${plists_to_restart[@]}"; do
     echo "⚠️  Failed to stop $label"
   fi
 done
+
+if [ ${#restarted_labels[@]} -gt 0 ] && ! verify_kanata_services "${restarted_labels[@]}"; then
+  exit 1
+fi
 
 if [ $failed_count -eq 0 ]; then
   echo "✅ All $success_count kanata daemon(s) restarted successfully!"
