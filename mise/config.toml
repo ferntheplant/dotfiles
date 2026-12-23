@@ -62,11 +62,6 @@ linux-arm64 = { asset_pattern = "mitos-v*-aarch64-linux.tar.xz" }
 linux-x64 = { asset_pattern = "mitos-v*-x86_64-linux.tar.xz" }
 
 # Zsh plugins live in ~/.zsh/ on every OS (no OS-specific prefix coupling).
-[bootstrap.brew]
-# Take over already-installed /Applications/*.app bundles on cutover without replacing them
-# (avoids revoking macOS Privacy & Security permissions like Accessibility / Screen Recording).
-adopt = true
-
 [bootstrap.packages]
 # aqua:aristocratos/btop only publishes Linux binaries; macOS uses the Homebrew bottle.
 "brew:btop" = { version = "latest", os = "macos" }
