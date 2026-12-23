@@ -257,7 +257,11 @@ install_karabiner_vhid_daemon() {
   fi
 
   say "Installing and starting ${KARABINER_PLIST_LABEL}..."
-  sudo cp "${user_vhid_plist}" "${KARABINER_PLIST_PATH}"
+  # Remove first and copy without xattrs so a stale com.apple.quarantine xattr
+  # never causes launchd to reject the plist with error 155 / bootstrap error 5.
+  sudo rm -f "${KARABINER_PLIST_PATH}"
+  sudo cp -X "${user_vhid_plist}" "${KARABINER_PLIST_PATH}"
+  sudo xattr -d com.apple.quarantine "${KARABINER_PLIST_PATH}" >/dev/null 2>&1 || true
   sudo chown root:wheel "${KARABINER_PLIST_PATH}"
   sudo chmod 644 "${KARABINER_PLIST_PATH}"
 
@@ -313,8 +317,9 @@ install_kanata_daemon() {
   sudo chown root:wheel "${root_config}"
   sudo chmod 644 "${root_config}"
 
-  # Write LaunchDaemon plist
+  # Write LaunchDaemon plist (fresh file with no stale xattrs)
   say "  Writing LaunchDaemon plist to ${plist_path}..."
+  sudo rm -f "${plist_path}"
   sudo tee "${plist_path}" >/dev/null <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
