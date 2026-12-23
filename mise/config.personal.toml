@@ -5,7 +5,6 @@
 [bootstrap.packages]
 "brew-cask:google-chrome" = { version = "latest", os = "macos" }
 "brew-cask:signal" = { version = "latest", os = "macos" }
-"brew-cask:steam" = { version = "latest", os = "macos" }
 "mas:1475387142" = { version = "latest", os = "macos" } # Tailscale
 
 [dotfiles]
