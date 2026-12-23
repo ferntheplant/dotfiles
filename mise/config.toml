@@ -101,6 +101,7 @@ zprofile = "shims"
 "~/.config/mitos" = { source = "~/dotfiles/mitos", mode = "symlink-each", manifest = "git" }
 "~/.config/starship" = { source = "~/dotfiles/starship", mode = "symlink-each", manifest = "git" }
 "~/.zshrc" = { source = "~/dotfiles/zsh/.zshrc", mode = "symlink" }
+"~/.zshenv/local-bin" = { line = '[[ ":$PATH:" != *":$HOME/.local/bin:"* ]] && export PATH="$HOME/.local/bin:$PATH"' }
 "~/.zsh/rose_pine_dawn-zsh-syntax-highlighting.zsh" = { source = "~/dotfiles/zsh/rose_pine_dawn-zsh-syntax-highlighting.zsh", mode = "symlink" }
 "~/.zsh/rose_pine_moon-zsh-syntax-highlighting.zsh" = { source = "~/dotfiles/zsh/rose_pine_moon-zsh-syntax-highlighting.zsh", mode = "symlink" }
 "~/.local/bin" = { source = "~/dotfiles/scripts", mode = "symlink-each", manifest = "git", exclude = ["bootstrap-post.sh", "cubby-profile.sh"] }
