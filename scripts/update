@@ -91,6 +91,18 @@ update_bootstrap_packages() {
 		fi
 		return
 	fi
+	# Skip `mas` on macOS: App Store updates (like 12 GB Xcode) are left to macOS itself.
+	if [[ "$(uname -s)" == Darwin ]]; then
+		local ok=true
+		mise bootstrap packages upgrade --manager brew --yes </dev/null || ok=false
+		mise bootstrap packages upgrade --manager brew-cask --yes </dev/null || ok=false
+		if $ok; then
+			record ok "bootstrap packages" "upgraded"
+		else
+			record failed "bootstrap packages" "mise bootstrap packages upgrade failed"
+		fi
+		return
+	fi
 	if mise bootstrap packages upgrade --yes </dev/null; then
 		record ok "bootstrap packages" "upgraded"
 	else
